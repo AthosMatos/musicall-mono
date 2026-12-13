@@ -1,5 +1,5 @@
 import { jotaiStore } from "@/atoms/store";
-import { hasOnboarded, RealmProvider, useProfile } from "@/db";
+import { backupDatabaseBeforeUpgrade, hasOnboarded, RealmProvider, useProfile } from "@/db";
 import { changeLanguage, isLanguage } from "@/i18n";
 import { colors } from "@/theme";
 import "@root/global.css";
@@ -7,7 +7,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { Provider as JotaiProvider } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
@@ -71,6 +71,14 @@ function RootNavigator() {
 }
 
 function RootLayout() {
+  // Copy the database aside before a schema upgrade opens it (see db/realm.ts).
+  const [backedUp, setBackedUp] = useState(false);
+  useEffect(() => {
+    backupDatabaseBeforeUpgrade();
+    setBackedUp(true);
+  }, []);
+  if (!backedUp) return <DatabaseFallback />;
+
   return (
     <JotaiProvider store={jotaiStore}>
       <RealmProvider fallback={DatabaseFallback}>
