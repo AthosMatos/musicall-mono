@@ -1,29 +1,20 @@
+import { SongEditModal } from "@/components/song/song-edit-modal";
 import AppDropDown from "@/components/ui/dropDown";
-import { MonoEditorModal } from "@/components/ui/mono-editor-modal";
 import { CoverArt, formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/components/ui/ui";
-import {
-  ChordChart,
-  deleteLyricVersion,
-  deleteMediaAsset,
-  LyricVersion,
-  MediaAsset,
-  saveChordChart,
-  saveTablature,
-  Song,
-  Tablature,
-  trashSong,
-  useObject,
-  useQuery,
-  useRealm,
-} from "@/db";
+import { deleteMediaAsset, MediaAsset, Song, trashSong, useObject, useQuery, useRealm } from "@/db";
+import { ChordsPanel } from "@/features/chords/chords-panel";
+import { PaperView } from "@/features/sheet/paper-view";
+import { SheetView } from "@/features/sheet/sheet-view";
+import { TabsPanel } from "@/features/tabs/tabs-panel";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
+import { useSheetText, useSongParts } from "@/hooks/useSongParts";
 import { formatDuration, songStatusLabel, waveformSamples } from "@/lib/model";
 import { useAudioImport } from "@/media/audio";
 import { deleteFile } from "@/media/files";
 import { useImageImport } from "@/media/images";
+import { TUNINGS } from "@/music/notes";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { parseLyricSections } from "@monorepo/core";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -31,54 +22,17 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const tabKeys = ["lyrics", "chords", "tab", "audio", "images"] as const;
-type Tab = (typeof tabKeys)[number];
+type Tab = "sheet" | "chords" | "tab" | "audio" | "images";
 
-const tabLabelKey: Record<Tab, string> = {
-  lyrics: "song.tabLyrics",
-  chords: "song.tabChords",
-  tab: "song.tabTab",
-  audio: "song.tabAudio",
-  images: "song.tabImages",
+const TAB_LABEL: Record<Tab, string> = {
+  sheet: "Folha",
+  chords: "Cifra",
+  tab: "Tab",
+  audio: "Áudios",
+  images: "Imagens",
 };
 
-function sectionColor(label: string): string {
-  // Both languages mark the chorus the same way in the design.
-  const lower = label.toLowerCase();
-  return lower.startsWith("refrão") || lower.startsWith("chorus") ? colors.amber : colors.accent;
-}
-
-function LyricContent({ content }: { content: string }) {
-  const sections = parseLyricSections(content);
-  return (
-    <View>
-      {sections.map((section, si) => (
-        <View key={si} style={si > 0 ? { paddingTop: 18 } : undefined}>
-          {section.label && (
-            <Text style={[styles.sectionLabel, { color: sectionColor(section.label) }]}>
-              [{section.label}]
-            </Text>
-          )}
-          {section.content.split("\n").map((line, li) => (
-            <Text key={li} style={styles.lyricLine}>
-              {line || " "}
-            </Text>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function EmptyState({
-  label,
-  action,
-  onPress,
-}: {
-  label: string;
-  action: string;
-  onPress?: () => void;
-}) {
+function EmptyState({ label, action, onPress }: { label: string; action: string; onPress?: () => void }) {
   return (
     <View style={{ gap: 12, alignItems: "flex-start" }}>
       <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.faint }}>{label}</Text>
@@ -96,19 +50,10 @@ function BottomPlayer({ asset }: { asset: MediaAsset }) {
     <View style={styles.player}>
       <PlayButton isPlaying={playback.isPlaying} onPress={() => void playback.toggle()} />
       <View style={{ flex: 1 }}>
-        <Waveform
-          samples={waveformSamples(asset.id, 12)}
-          progress={playback.progress}
-          height={26}
-          onSeek={(ratio) => void playback.seek(ratio)}
-        />
+        <Waveform samples={waveformSamples(asset.id, 12)} progress={playback.progress} height={26} onSeek={(ratio) => void playback.seek(ratio)} />
       </View>
       <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.meta2 }}>
-        {playback.error
-          ? t("song.playbackError")
-          : playback.elapsed > 0
-            ? formatTime(playback.elapsed)
-            : (formatDuration(playback.duration) ?? "—")}
+        {playback.error ? t("song.playbackError") : playback.elapsed > 0 ? formatTime(playback.elapsed) : (formatDuration(playback.duration) ?? "—")}
       </Text>
     </View>
   );
@@ -118,55 +63,31 @@ export default function SongDetailScreen() {
   const { t } = useTranslation();
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const realm = useRealm();
-  const [activeTab, setActiveTab] = useState<Tab>("lyrics");
-  const [chordEditorOpen, setChordEditorOpen] = useState(false);
-  const [tabEditorOpen, setTabEditorOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>("sheet");
+  const [paper, setPaper] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const song = useObject(Song, id);
-  const versions = useQuery(
-    { type: LyricVersion, query: (c) => c.filtered("songId == $0 SORT(createdAt ASC)", id) },
-    [id]
-  );
-  const chordCharts = useQuery(
-    { type: ChordChart, query: (c) => c.filtered("songId == $0", id) },
-    [id]
-  );
-  const tablatures = useQuery({ type: Tablature, query: (c) => c.filtered("songId == $0", id) }, [id]);
-  const media = useQuery(
-    { type: MediaAsset, query: (c) => c.filtered("songId == $0 SORT(createdAt ASC)", id) },
-    [id]
-  );
-
+  const { text } = useSheetText(id);
+  const { sheetPart } = useSongParts(id);
+  const media = useQuery({ type: MediaAsset, query: (c) => c.filtered("songId == $0 SORT(createdAt ASC)", id) }, [id]);
   const audioImport = useAudioImport(id);
   const imageImport = useImageImport({ songId: id });
 
-  const primary = versions.find((v) => v.isPrimary) ?? versions[0];
-  const chordChart = chordCharts[0];
-  const tablature = tablatures[0];
-  const audios = media.filter((m) => m.type === "audio");
-  const images = media.filter((m) => m.type === "image");
-  const audio = audios[0];
-
   if (!song || song.deletedAt != null) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <Text style={styles.loadingText}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );
   }
 
-  function confirmDeleteLyrics() {
-    if (!primary) return;
-    const versionId = primary.id;
-    Alert.alert(t("song.deleteLyricsTitle"), t("song.deleteLyricsMessage", { label: primary.label }), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () => deleteLyricVersion(realm, versionId),
-      },
-    ]);
-  }
+  const audios = media.filter((m) => m.type === "audio");
+  const images = media.filter((m) => m.type === "image");
+  const tabs: Tab[] = song.isSingle ? ["sheet", "chords", "tab", "audio", "images"] : ["sheet", "chords", "tab", "audio"];
+  const tab = tabs.includes(activeTab) ? activeTab : "sheet";
+  const tuning = TUNINGS.find((x) => x.id === (sheetPart?.tuningId ?? "standard"));
+  const capo = sheetPart?.capo ?? 0;
 
   function confirmDeleteSong() {
     if (!song) return;
@@ -186,261 +107,157 @@ export default function SongDetailScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      {/* nav row */}
-      <View style={styles.navRow}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.ink2} />
-        </Pressable>
-        <View style={styles.savedRow}>
-          <View style={styles.savedDot} />
-          <Text style={styles.savedText}>{t("common.saved")}</Text>
-        </View>
-        <AppDropDown
-          anchorSide="right"
-          data={[
-            {
-              label: t("song.menuEditLyrics"),
-              icon: <Ionicons name="pencil" size={16} color={colors.ink3} />,
-              onPress: () =>
-                router.push(
-                  primary
-                    ? `/song/${song.id}/edit?version=${primary.id}`
-                    : `/song/${song.id}/edit?new=1`
-                ),
-            },
-            {
-              label: t("song.menuNewVersion"),
-              icon: <Ionicons name="add" size={16} color={colors.ink3} />,
-              onPress: () => router.push(`/song/${song.id}/edit?new=1`),
-            },
-            ...(primary
-              ? [
-                  {
-                    label: t("song.menuDeleteLyrics"),
-                    icon: <Ionicons name="trash-outline" size={16} color={colors.accentSoft} />,
-                    textColor: colors.accentSoft,
-                    onPress: confirmDeleteLyrics,
-                  },
-                ]
-              : []),
-            {
-              label: t("song.menuDeleteSong"),
-              icon: <Ionicons name="trash-outline" size={16} color={colors.highlight} />,
-              textColor: colors.highlight,
-              onPress: confirmDeleteSong,
-            },
-          ]}
-        >
-          <View hitSlop={10}>
-            <Ionicons name="ellipsis-vertical" size={19} color={colors.ink2} />
-          </View>
-        </AppDropDown>
-      </View>
-
-      {/* title block */}
-      <View style={{ paddingHorizontal: 24, paddingBottom: 16 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <Text style={styles.title}>{song.title}</Text>
+      {/* title row — the screen menu lives here now that the header is global */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Text style={styles.title} numberOfLines={1}>
+            {song.title}
+          </Text>
           <StatusPill status={song.status} label={songStatusLabel(song.status, t)} />
+          <AppDropDown
+            anchorSide="right"
+            data={[
+              { label: "Editar música", icon: <Ionicons name="pencil" size={16} color={colors.ink3} />, onPress: () => setEditOpen(true) },
+              { label: "Editar letra como texto", icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push(`/song/${song.id}/edit`) },
+              { label: t("song.menuDeleteSong"), icon: <Ionicons name="trash-outline" size={16} color={colors.highlight} />, textColor: colors.highlight, onPress: confirmDeleteSong },
+            ]}
+          >
+            <View hitSlop={10} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="ellipsis-vertical" size={19} color={colors.ink2} />
+            </View>
+          </AppDropDown>
         </View>
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+        <View style={{ flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
           {song.key && <MetaChip>{t("song.keyChip", { key: song.key })}</MetaChip>}
           {song.bpm != null && <MetaChip>{t("song.bpmChip", { bpm: song.bpm })}</MetaChip>}
-          {primary && (
-            <Pressable onPress={() => router.push(`/song/${song.id}/edit?version=${primary.id}`)}>
-              <MetaChip>{t("song.currentVersion", { label: primary.label })} ▾</MetaChip>
-            </Pressable>
-          )}
+          {capo > 0 && <MetaChip>{`Capo ${capo}`}</MetaChip>}
+          {tuning && tuning.id !== "standard" && <MetaChip>{tuning.name}</MetaChip>}
         </View>
       </View>
 
-      {/* tabs */}
+      {/* tabs, spread across the width */}
       <View style={styles.tabRow}>
-        {tabKeys.map((tab) => {
-          const active = tab === activeTab;
+        {tabs.map((key) => {
+          const active = key === tab;
           return (
-            <Pressable
-              key={tab}
-              onPress={() => setActiveTab(tab)}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text
-                style={{
-                  fontSize: 15,
-                  fontFamily: active ? fonts.uiSemiBold : fonts.ui,
-                  color: active ? colors.ink : "#7a7268",
-                }}
-              >
-                {t(tabLabelKey[tab])}
-              </Text>
+            <Pressable key={key} onPress={() => setActiveTab(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.tab, active && styles.tabActive]}>
+              <Text style={{ fontSize: 15, fontFamily: active ? fonts.uiSemiBold : fonts.ui, color: active ? colors.ink : colors.meta }}>{TAB_LABEL[key]}</Text>
             </Pressable>
           );
         })}
       </View>
 
-      {/* content */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 12 }}>
-        {activeTab === "lyrics" &&
-          (primary ? (
-            <LyricContent content={primary.content} />
-          ) : (
-            <EmptyState
-              label={t("song.emptyLyrics")}
-              action={t("song.emptyLyricsAction")}
-              onPress={() => router.push(`/song/${song.id}/edit?new=1`)}
-            />
-          ))}
-
-        {activeTab === "chords" &&
-          (chordChart ? (
-            <Pressable onPress={() => setChordEditorOpen(true)}>
-              <Text style={styles.preText}>{chordChart.content}</Text>
-            </Pressable>
-          ) : (
-            <EmptyState
-              label={t("song.emptyChords")}
-              action={t("song.emptyChordsAction")}
-              onPress={() => setChordEditorOpen(true)}
-            />
-          ))}
-
-        {activeTab === "tab" &&
-          (tablature ? (
-            <Pressable onPress={() => setTabEditorOpen(true)}>
-              <Text style={styles.preText}>{tablature.content}</Text>
-            </Pressable>
-          ) : (
-            <EmptyState
-              label={t("song.emptyTab")}
-              action={t("song.emptyTabAction")}
-              onPress={() => setTabEditorOpen(true)}
-            />
-          ))}
-
-        {activeTab === "audio" && (
-          <View style={{ gap: 14 }}>
-            {audios.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                {audios.map((asset) => (
-                  <View key={asset.id} style={styles.audioRow}>
-                    <CoverArt variant="none" style={styles.audioThumb}>
-                      <Ionicons name="mic-outline" size={16} color={colors.faint} />
-                    </CoverArt>
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.ink2 }}
-                        numberOfLines={1}
-                      >
-                        {asset.label}
-                      </Text>
-                      <Text style={styles.assetMeta}>{formatDuration(asset.durationSec) ?? "—"}</Text>
-                    </View>
-                    <Pressable
-                      hitSlop={8}
-                      onPress={() => deleteFile(deleteMediaAsset(realm, asset.id))}
-                    >
-                      <Ionicons name="trash-outline" size={16} color={colors.faint2} />
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.faint }}>
-                {t("song.emptyAudio")}
-              </Text>
-            )}
-            <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-              <Pressable style={styles.audioAction} onPress={() => router.push(`/capture?songId=${song.id}`)}>
-                <Ionicons name="mic-outline" size={15} color={colors.ink3} />
-                <Text style={styles.audioActionText}>{t("song.recordIdea")}</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.audioAction, audioImport.isImporting && { opacity: 0.6 }]}
-                onPress={() => void audioImport.pickAndImport()}
-                disabled={audioImport.isImporting}
-              >
-                <Ionicons name="download-outline" size={15} color={colors.ink3} />
-                <Text style={styles.audioActionText}>
-                  {audioImport.isImporting ? t("song.importing") : t("song.importAudio")}
-                </Text>
-              </Pressable>
+      {tab === "sheet" && (
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingTop: 8 }}>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }}>
+              {[
+                { id: false, label: "Tela" },
+                { id: true, label: "Papel" },
+              ].map((o) => (
+                <Pressable key={o.label} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
+                  <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: paper === o.id ? colors.ink : colors.meta }}>{o.label}</Text>
+                </Pressable>
+              ))}
             </View>
-            {audioImport.error && <Text style={styles.errorText}>{audioImport.error}</Text>}
           </View>
-        )}
+          {paper ? (
+            <PaperView song={song} text={text} tuningLabel={[tuning?.name ?? "Padrão", capo ? `Capo ${capo}` : ""].filter(Boolean).join(" · ")} />
+          ) : (
+            <SheetView songId={song.id} text={text} sheetPart={sheetPart} bpm={song.bpm} onEditAsText={() => router.push(`/song/${song.id}/edit`)} />
+          )}
+        </View>
+      )}
 
-        {activeTab === "images" && (
-          <View style={{ gap: 14 }}>
-            {images.length > 0 && (
-              <View style={styles.imageGrid}>
-                {images.map((asset) => (
-                  <Pressable
-                    key={asset.id}
-                    onLongPress={() => deleteFile(deleteMediaAsset(realm, asset.id))}
-                    style={styles.imageCell}
-                  >
-                    <Image source={{ uri: asset.uri }} style={styles.image} contentFit="cover" />
-                  </Pressable>
-                ))}
+      {tab === "chords" && <ChordsPanel songId={song.id} sheetText={text} />}
+      {tab === "tab" && <TabsPanel songId={song.id} />}
+
+      {(tab === "audio" || tab === "images") && (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 12 }}>
+          {tab === "audio" && (
+            <View style={{ gap: 14 }}>
+              {audios.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  {audios.map((asset) => (
+                    <View key={asset.id} style={styles.audioRow}>
+                      <CoverArt variant="none" style={styles.audioThumb}>
+                        <Ionicons name="mic-outline" size={16} color={colors.faint} />
+                      </CoverArt>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.ink2 }} numberOfLines={1}>
+                          {asset.label}
+                        </Text>
+                        <Text style={styles.assetMeta}>{formatDuration(asset.durationSec) ?? "—"}</Text>
+                      </View>
+                      <Pressable
+                        hitSlop={8}
+                        onPress={() =>
+                          Alert.alert(asset.label, "Excluir este áudio?", [
+                            { text: t("common.cancel"), style: "cancel" },
+                            { text: t("common.delete"), style: "destructive", onPress: () => deleteFile(deleteMediaAsset(realm, asset.id)) },
+                          ])
+                        }
+                      >
+                        <Ionicons name="trash-outline" size={16} color={colors.faint2} />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.faint }}>{t("song.emptyAudio")}</Text>
+              )}
+              <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+                <Pressable style={styles.audioAction} onPress={() => router.push(`/capture?songId=${song.id}`)}>
+                  <Ionicons name="mic-outline" size={15} color={colors.ink3} />
+                  <Text style={styles.audioActionText}>{t("song.recordIdea")}</Text>
+                </Pressable>
+                <Pressable style={[styles.audioAction, audioImport.isImporting && { opacity: 0.6 }]} onPress={() => void audioImport.pickAndImport()} disabled={audioImport.isImporting}>
+                  <Ionicons name="download-outline" size={15} color={colors.ink3} />
+                  <Text style={styles.audioActionText}>{audioImport.isImporting ? t("song.importing") : t("song.importAudio")}</Text>
+                </Pressable>
               </View>
-            )}
-            {images.length === 0 ? (
-              <EmptyState
-                label={t("song.emptyImages")}
-                action={t("song.addImage")}
-                onPress={() => void imageImport.pickAndImport()}
-              />
-            ) : (
-              <Pressable
-                style={[styles.audioAction, imageImport.isImporting && { opacity: 0.6 }]}
-                onPress={() => void imageImport.pickAndImport()}
-                disabled={imageImport.isImporting}
-              >
-                <Ionicons name="image-outline" size={15} color={colors.ink3} />
-                <Text style={styles.audioActionText}>
-                  {imageImport.isImporting ? t("song.importing") : t("song.addImage")}
-                </Text>
-              </Pressable>
-            )}
-            {imageImport.error && <Text style={styles.errorText}>{imageImport.error}</Text>}
-          </View>
-        )}
-      </ScrollView>
+              {audioImport.error && <Text style={styles.errorText}>{audioImport.error}</Text>}
+            </View>
+          )}
 
-      {/* player */}
-      {audio && <BottomPlayer asset={audio} />}
+          {tab === "images" && (
+            <View style={{ gap: 14 }}>
+              {images.length > 0 && (
+                <View style={styles.imageGrid}>
+                  {images.map((asset) => (
+                    <Pressable
+                      key={asset.id}
+                      onLongPress={() =>
+                        Alert.alert("Imagem", undefined, [
+                          { text: t("common.cancel"), style: "cancel" },
+                          { text: "Usar como capa", onPress: () => realm.write(() => (song.coverMediaId = asset.id)) },
+                          { text: t("common.delete"), style: "destructive", onPress: () => deleteFile(deleteMediaAsset(realm, asset.id)) },
+                        ])
+                      }
+                      style={styles.imageCell}
+                    >
+                      <Image source={{ uri: asset.uri }} style={styles.image} contentFit="cover" />
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {images.length === 0 ? (
+                <EmptyState label={t("song.emptyImages")} action={t("song.addImage")} onPress={() => void imageImport.pickAndImport()} />
+              ) : (
+                <Pressable style={[styles.audioAction, imageImport.isImporting && { opacity: 0.6 }]} onPress={() => void imageImport.pickAndImport()} disabled={imageImport.isImporting}>
+                  <Ionicons name="image-outline" size={15} color={colors.ink3} />
+                  <Text style={styles.audioActionText}>{imageImport.isImporting ? t("song.importing") : t("song.addImage")}</Text>
+                </Pressable>
+              )}
+              {imageImport.error && <Text style={styles.errorText}>{imageImport.error}</Text>}
+            </View>
+          )}
+        </ScrollView>
+      )}
 
-      <MonoEditorModal
-        visible={chordEditorOpen}
-        title={t("chords.editTitle")}
-        placeholder={t("chords.placeholder")}
-        initialValue={chordChart?.content ?? ""}
-        onClose={() => setChordEditorOpen(false)}
-        onSave={(content) => {
-          saveChordChart(realm, song.id, {
-            id: chordChart?.id,
-            label: t("chords.editTitle"),
-            content,
-          });
-          setChordEditorOpen(false);
-        }}
-      />
+      {tab === "audio" && audios[0] && <BottomPlayer asset={audios[0]} />}
 
-      <MonoEditorModal
-        visible={tabEditorOpen}
-        title={t("tab.editTitle")}
-        placeholder={t("tab.placeholder")}
-        initialValue={tablature?.content ?? ""}
-        onClose={() => setTabEditorOpen(false)}
-        onSave={(content) => {
-          saveTablature(realm, song.id, {
-            id: tablature?.id,
-            label: t("tab.editTitle"),
-            content,
-          });
-          setTabEditorOpen(false);
-        }}
-      />
+      <SongEditModal song={song} visible={editOpen} onClose={() => setEditOpen(false)} />
     </SafeAreaView>
   );
 }
@@ -448,35 +265,16 @@ export default function SongDetailScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   loadingText: { fontFamily: fonts.mono, color: colors.meta, padding: 24 },
-  navRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 22,
-    paddingVertical: 10,
-  },
-  savedRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  savedDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success },
-  savedText: { fontFamily: fonts.mono, fontSize: 12, color: colors.success },
-  title: { fontFamily: fonts.uiSemiBold, fontSize: 28, color: colors.ink, letterSpacing: -0.56 },
+  title: { flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 24, color: colors.ink, letterSpacing: -0.4 },
   tabRow: {
     flexDirection: "row",
-    gap: 24,
-    paddingHorizontal: 24,
+    justifyContent: "space-between",
+    paddingHorizontal: 22,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  tab: { paddingBottom: 11 },
+  tab: { paddingTop: 6, paddingBottom: 10 },
   tabActive: { borderBottomWidth: 2, borderBottomColor: colors.accent, marginBottom: -1 },
-  sectionLabel: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1.3,
-    textTransform: "uppercase",
-    marginBottom: 6,
-  },
-  lyricLine: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 28.7, color: colors.lyric },
-  preText: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 24, color: colors.lyric },
   emptyAction: {
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
@@ -512,13 +310,7 @@ const styles = StyleSheet.create({
   audioActionText: { fontFamily: fonts.mono, fontSize: 12, color: colors.ink3 },
   errorText: { fontFamily: fonts.mono, fontSize: 12, color: colors.accentSoft },
   imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  imageCell: {
-    width: "31%",
-    aspectRatio: 1,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: colors.surfaceAlt,
-  },
+  imageCell: { width: "31%", aspectRatio: 1, borderRadius: 10, overflow: "hidden", backgroundColor: colors.surfaceAlt },
   image: { width: "100%", height: "100%" },
   player: {
     marginHorizontal: 16,
