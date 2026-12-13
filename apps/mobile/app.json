@@ -2,7 +2,7 @@
   "expo": {
     "name": "MusicAll",
     "slug": "MusicAll",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "MusicAll",
@@ -16,7 +16,7 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.athosladies.MusicAll",
-      "buildNumber": "1"
+      "buildNumber": "2"
     },
     "android": {
       "adaptiveIcon": {
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.athosladies.MusicAll",
-      "versionCode": 1
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",
