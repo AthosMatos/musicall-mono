@@ -185,7 +185,7 @@ export default function SongDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* nav row */}
       <View style={styles.navRow}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
@@ -350,7 +350,7 @@ export default function SongDetailScreen() {
               </Text>
             )}
             <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-              <Pressable style={styles.audioAction} onPress={() => router.push("/capture")}>
+              <Pressable style={styles.audioAction} onPress={() => router.push(`/capture?songId=${song.id}`)}>
                 <Ionicons name="mic-outline" size={15} color={colors.ink3} />
                 <Text style={styles.audioActionText}>{t("song.recordIdea")}</Text>
               </Pressable>

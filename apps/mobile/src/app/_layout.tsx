@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { Provider as JotaiProvider } from "jotai";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import ToastManager from "toastify-react-native";
@@ -80,6 +81,7 @@ function RootLayout() {
   if (!backedUp) return <DatabaseFallback />;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
     <JotaiProvider store={jotaiStore}>
       <RealmProvider fallback={DatabaseFallback}>
         <KeyboardProvider>
@@ -96,6 +98,7 @@ function RootLayout() {
         </KeyboardProvider>
       </RealmProvider>
     </JotaiProvider>
+    </GestureHandlerRootView>
   );
 }
 

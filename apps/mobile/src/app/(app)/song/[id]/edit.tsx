@@ -157,7 +157,7 @@ function Editor({
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* The editor fills the screen, so it resizes around the keyboard rather
           than scrolling — that keeps the section toolbar pinned above it. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">

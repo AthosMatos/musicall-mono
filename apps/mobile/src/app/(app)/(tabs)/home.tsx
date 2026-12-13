@@ -67,15 +67,6 @@ export default function HomeScreen() {
           <Text style={styles.date}>{todayLabel(currentLocaleTag())}</Text>
           <Text style={styles.greeting}>{t("home.greeting", { name: profile?.name ?? "" })}</Text>
         </View>
-        <Pressable onPress={() => router.push("/profile")} hitSlop={8} style={styles.avatar}>
-          {profile?.avatarUri && (
-            <Image
-              source={{ uri: profile.avatarUri }}
-              style={styles.avatarImage}
-              contentFit="cover"
-            />
-          )}
-        </Pressable>
       </View>
 
       {/* continue where you left off */}

@@ -141,7 +141,12 @@
     "recordingName": "gravação",
     "errorPermission": "permissão de microfone negada",
     "errorStart": "não foi possível iniciar a gravação",
-    "errorSave": "erro ao salvar"
+    "errorSave": "erro ao salvar",
+    "titleInSong": "Nova ideia · {{title}}",
+    "ideaName": "Ideia {{n}}",
+    "ideaNamePlaceholder": "Nome (opcional) · {{name}}",
+    "inSongHint": "Salva direto nos Áudios desta música.",
+    "saveIdea": "Salvar ideia"
   },
   "profile": {
     "title": "Perfil",

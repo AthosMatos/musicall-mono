@@ -64,7 +64,7 @@ export default function AlbumsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <View style={styles.header}>
         <View>
           <Text style={styles.count}>{t("albums.count", { count: albums.length })}</Text>
