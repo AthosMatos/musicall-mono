@@ -648,7 +648,10 @@ function SelectionHandles({
     boxes.forEach((bx, i) => {
       if (!bx) return;
       const d = Math.abs(bx.x + bx.w / 2 - x) + Math.abs(bx.y + bx.h / 2 - y) * 2;
-      if (d < dist) (dist = d), (best = i);
+      if (d < dist) {
+        dist = d;
+        best = i;
+      }
     });
     return best;
   };

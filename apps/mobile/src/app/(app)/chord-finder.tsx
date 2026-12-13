@@ -9,6 +9,7 @@ import { useChordLibrary } from "@/hooks/useChordLibrary";
 import { detectChord } from "@/music/detect";
 import { fretsToString } from "@/music/library";
 import { getTuning, spell, tuningStringNames } from "@/music/notes";
+import { useRotateToggle } from "@/hooks/useRotate";
 import { colors, fonts } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -24,6 +25,7 @@ export default function ChordFinderScreen() {
   const names = tuningStringNames(tuning);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const rotate = useRotateToggle();
 
   const [frets, setFrets] = useState<number[]>([0, 0, 0, 0, 0, 0]);
   const [barre, setBarre] = useState<{ fret: number; from: number } | null>(null);
@@ -74,9 +76,7 @@ export default function ChordFinderScreen() {
             active={!!barre || barMode}
             onPress={() => (barre ? setBarre(null) : setBarMode((v) => !v))}
           />
-          {!landscape && (
-            <SmallButton label="⟲" onPress={() => Alert.alert("Girar", "Vire o celular de lado para ver 12 casas do braço.")} />
-          )}
+          <SmallButton label="⟲" onPress={rotate} />
         </View>
         {barMode && (
           <View style={{ marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: 10, backgroundColor: "rgba(194,94,68,0.12)", borderWidth: 1, borderColor: colors.accentDeep }}>
