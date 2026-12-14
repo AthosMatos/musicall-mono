@@ -102,9 +102,8 @@ export function PaperView({ song, text, tuningLabel }: { song: Song; text: strin
         )}
       </ScrollView>
 
-      <AppModal visible={settingsOpen} onClose={() => setSettingsOpen(false)}>
+      <AppModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} title="Ajustes da folha">
         <View style={{ gap: 14 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Ajustes da folha</Text>
           <Row label="Papel" options={[{ id: "a4", label: "A4" }, { id: "letter", label: "Carta" }]} value={cfg.paper} onChange={(v) => saveCfg({ paper: v as SheetCfg["paper"] })} />
           <Row label="Orientação" options={[{ id: "auto", label: "Auto" }, { id: "portrait", label: "Retrato" }, { id: "landscape", label: "Paisagem" }]} value={cfg.ori} onChange={(v) => saveCfg({ ori: v as SheetCfg["ori"] })} />
           <Row label="Colunas" options={[{ id: "0", label: "Auto" }, ...[1, 2, 3, 4].map((n) => ({ id: String(n), label: String(n) }))]} value={String(cfg.cols)} onChange={(v) => saveCfg({ cols: Number(v) as SheetCfg["cols"] })} />

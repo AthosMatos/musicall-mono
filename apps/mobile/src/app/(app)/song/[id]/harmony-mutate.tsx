@@ -24,7 +24,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /** FEELINGS in columns of two, for the 2-row horizontal grid. */
@@ -98,7 +99,7 @@ export default function HarmonyMutateScreen() {
                   const inKey = isDiatonic(c, key);
                   const roman = romanNumeral(c, key);
                   return (
-                    <Pressable
+                    <Press
                       onPress={() => {
                         setSel(i);
                         hide();
@@ -120,7 +121,7 @@ export default function HarmonyMutateScreen() {
                       <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.mono, fontSize: 12, color: inKey ? colors.meta : colors.amber }}>
                         {roman}
                       </Text>
-                    </Pressable>
+                    </Press>
                   );
                 }}
               />
@@ -184,22 +185,22 @@ export default function HarmonyMutateScreen() {
                     <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.ink3, marginTop: 2 }}>{s.why}</Text>
                   </View>
                   <View style={{ gap: 6 }}>
-                    <Pressable
+                    <Press
                       onPress={() => listen(s)}
                       accessibilityRole="button"
                       accessibilityLabel={`Ouvir a progressão com ${s.chord}`}
                       style={({ pressed }) => [styles.listenBtn, pressed && { backgroundColor: colors.surfaceActive }]}
                     >
                       <Ionicons name="play" size={13} color={colors.ink2} />
-                    </Pressable>
-                    <Pressable
+                    </Press>
+                    <Press
                       onPress={() => apply(s)}
                       accessibilityRole="button"
                       accessibilityLabel={`Trocar ${selected} por ${s.chord} ${inSection(sec)}`}
                       style={({ pressed }) => [styles.applyBtn, pressed && { opacity: 0.85 }]}
                     >
                       <Ionicons name="checkmark" size={18} color={colors.onAccent} />
-                    </Pressable>
+                    </Press>
                   </View>
                 </View>
               ))}

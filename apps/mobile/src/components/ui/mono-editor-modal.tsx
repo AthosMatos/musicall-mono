@@ -39,7 +39,6 @@ export function MonoEditorModal({
       onClose={onClose}
       title={title}
       useScrollView={false}
-      padChildren
       footer={
         <TouchableOpacity
           activeOpacity={0.85}
@@ -50,7 +49,9 @@ export function MonoEditorModal({
         </TouchableOpacity>
       }
     >
-      <View>
+      {/* Shrinks with the sheet when the keyboard is up; the field then scrolls
+          inside itself, keeping the caret in view. */}
+      <View style={{ flexShrink: 1 }}>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -70,7 +71,8 @@ export function MonoEditorModal({
 
 const styles = StyleSheet.create({
   editor: {
-    minHeight: 220,
+    minHeight: 140,
+    flexShrink: 1,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceAlt,

@@ -13,7 +13,8 @@ import { useRotateToggle } from "@/hooks/useRotate";
 import { colors, fonts } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ChordFinderScreen() {
@@ -67,7 +68,8 @@ export default function ChordFinderScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      {/* Keeps the name field (and the save button under it) above the keyboard. */}
+      <KeyboardAwareScrollView bottomOffset={90} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 }}>
           <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>Achar acorde</Text>
           <SmallButton label="Limpar" onPress={() => (setFrets([0, 0, 0, 0, 0, 0]), setBarre(null), setNameEdited(false))} />
@@ -137,7 +139,7 @@ export default function ChordFinderScreen() {
             {songId ? `Salvar ${name || best || "acorde"} na música` : `Salvar ${name || best || "acorde"} na biblioteca`}
           </Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

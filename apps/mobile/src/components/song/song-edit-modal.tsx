@@ -51,9 +51,8 @@ export function SongEditModal({ song, visible, onClose }: { song: Song; visible:
   const albumCover = owner ? coverOf({ ...song, isSingle: false } as Song) : null;
 
   return (
-    <AppModal visible={visible} onClose={onClose}>
+    <AppModal visible={visible} onClose={onClose} title="Editar música">
       <View style={{ gap: 12 }}>
-        <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 18, color: colors.ink }}>Editar música</Text>
         <Field label="Título">
           <TextInput value={title} onChangeText={setTitle} style={input} selectionColor={colors.accent} />
         </Field>

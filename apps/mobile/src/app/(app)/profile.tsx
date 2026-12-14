@@ -169,7 +169,6 @@ export default function ProfileScreen() {
         onClose={() => setLanguageOpen(false)}
         title={t("profile.languageTitle")}
         useScrollView={false}
-        padChildren
       >
         <View style={{ gap: 8 }}>
           {languages.map((language) => {
@@ -219,7 +218,6 @@ function NameModal({
       onClose={onClose}
       title={t("profile.editTitle")}
       useScrollView={false}
-      padChildren
       footer={
         <TouchableOpacity
           activeOpacity={0.85}

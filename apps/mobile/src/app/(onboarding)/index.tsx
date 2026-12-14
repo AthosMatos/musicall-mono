@@ -11,7 +11,8 @@ import { saveProfile, useRealm } from "@/db";
 import { changeLanguage, type Language } from "@/i18n";
 import { colors, fonts } from "@/theme";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const options: { language: Language; label: string; Flag: typeof BrazilFlag }[] = [
@@ -43,7 +44,7 @@ export default function LanguageScreen() {
 
       <View style={styles.flags}>
         {options.map(({ language, label, Flag }) => (
-          <Pressable
+          <Press
             key={language}
             onPress={() => choose(language)}
             accessibilityRole="button"
@@ -54,7 +55,7 @@ export default function LanguageScreen() {
               <Flag size={96} />
             </View>
             <Text style={styles.flagLabel}>{label}</Text>
-          </Pressable>
+          </Press>
         ))}
       </View>
     </SafeAreaView>

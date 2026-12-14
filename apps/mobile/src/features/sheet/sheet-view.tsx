@@ -39,7 +39,7 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { popIn } from "@/theme/motion";
@@ -229,6 +229,7 @@ export function SheetView({
 
   return (
     <View style={{ flex: 1 }}>
+      <View>
       {/* toolbar */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8 }}>
         <SongMap sheet={sheet} onJump={(i) => scrollRef.current?.scrollTo({ y: Math.max(0, (sectionY.current[i] ?? 0) - 8), animated: true })} />
@@ -254,6 +255,8 @@ export function SheetView({
           })}
         </ScrollView>
       )}
+      {popupOpen && <OutsideTap onPress={closePopups} />}
+      </View>
 
       <ScrollView
         ref={scrollRef}
@@ -319,10 +322,11 @@ export function SheetView({
                   onNewSection={(ref) => (setMenu(null), setNewSectionAt(ref))}
                   onRepeat={(s) => commit(setRepeat(sheet, s, sheet.sections[s].repeat > 1 ? 1 : 2), sheet.sections[s].repeat > 1 ? "Repetição removida" : "Seção marcada para repetir ×2")}
                   onRemoveChord={(ref, chord) => commit(setChord(sheet, ref, null), `Acorde ${chord} removido`)}
-                  onMoveChord={(ref, chord) => {
+                  onMoveChord={(ref, chord, dir) => {
                     const line = sheet.sections[ref.section].lines[ref.line] as LyricLine;
-                    if (ref.word + 1 >= line.words.length) return setMenu(null);
-                    commit(moveChord(sheet, ref, { ...ref, word: ref.word + 1, at: 0 }), `${chord} movido uma palavra`);
+                    const word = ref.word + dir;
+                    if (word < 0 || word >= line.words.length) return setMenu(null);
+                    commit(moveChord(sheet, ref, { ...ref, word, at: 0 }), `${chord} movido uma palavra ${dir > 0 ? "para a frente" : "para trás"}`);
                   }}
                   onSeeChord={(chord) => (setMenu(null), router.push({ pathname: "/chord", params: { name: chord, songId } }))}
                   onSetType={(s, type) => commit(setSectionType(sheet, s, type), `Seção agora é ${sectionTypeLabel(type)}`)}
@@ -372,6 +376,7 @@ export function SheetView({
             <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: colors.ink }}>Rolagem automática</Text>
             <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>segue {bpm ?? 90} BPM</Text>
           </View>
+          {popupOpen && <OutsideTap onPress={closePopups} />}
         </View>
       )}
 
@@ -399,9 +404,8 @@ export function SheetView({
 
       <AlternativeModal songId={songId} anchor={altModal?.anchor ?? null} editing={altModal?.editing ?? null} visible={altModal !== null} onClose={() => setAltModal(null)} />
 
-      <AppModal visible={noteFor !== null} onClose={() => setNoteFor(null)}>
+      <AppModal visible={noteFor !== null} onClose={() => setNoteFor(null)} title={`Nota em “${noteFor ? wordText(noteFor) : ""}”`}>
         <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Nota em “{noteFor ? wordText(noteFor) : ""}”</Text>
           <TextInput value={noteText} onChangeText={setNoteText} autoFocus placeholder="ex.: mais suave, pausa, dedilhado" placeholderTextColor={colors.faint} selectionColor={colors.accent} style={{ height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, color: colors.ink, fontFamily: fonts.ui, fontSize: 15 }} />
           <ModalButtons
             onCancel={() => setNoteFor(null)}
@@ -413,9 +417,8 @@ export function SheetView({
         </View>
       </AppModal>
 
-      <AppModal visible={newSectionAt !== null} onClose={() => setNewSectionAt(null)}>
+      <AppModal visible={newSectionAt !== null} onClose={() => setNewSectionAt(null)} title="Nova seção a partir desta linha">
         <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Nova seção a partir desta linha</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {SECTION_TYPES.map((type) => (
               <Pressable
@@ -758,7 +761,7 @@ function MenuBody({
   onNewSection: (ref: WordRef) => void;
   onRepeat: (section: number) => void;
   onRemoveChord: (ref: WordRef, chord: string) => void;
-  onMoveChord: (ref: WordRef, chord: string) => void;
+  onMoveChord: (ref: WordRef, chord: string, dir: 1 | -1) => void;
   onSeeChord: (chord: string) => void;
   onSetType: (section: number, type: SectionType) => void;
 }) {
@@ -780,7 +783,8 @@ function MenuBody({
     items = [
       { g: "♪", t: "Trocar", on: () => onPickChord(menu.ref) },
       { g: "◎", t: "Ver notas", on: () => onSeeChord(menu.chord) },
-      { g: "→", t: "Mover →", on: () => onMoveChord(menu.ref, menu.chord) },
+      { g: "←", t: "Mover ←", on: () => onMoveChord(menu.ref, menu.chord, -1) },
+      { g: "→", t: "Mover →", on: () => onMoveChord(menu.ref, menu.chord, 1) },
       { g: "✕", t: "Remover", c: colors.highlight, on: () => onRemoveChord(menu.ref, menu.chord) },
     ];
   }
@@ -845,3 +849,9 @@ const chipStyle = {
   backgroundColor: "rgba(143,184,222,0.1)",
   overflow: "hidden" as const,
 };
+
+/** Catches a tap outside an open Sheet popup (over the toolbar, chord strip or
+ *  auto-scroll bar) and closes the popup instead of acting on what is under it. */
+function OutsideTap({ onPress }: { onPress: () => void }) {
+  return <Pressable onPress={onPress} accessibilityLabel="Fechar" style={[StyleSheet.absoluteFill, { zIndex: 20 }]} />;
+}

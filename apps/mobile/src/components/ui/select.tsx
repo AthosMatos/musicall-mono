@@ -159,7 +159,7 @@ export const AppSelect = ({
 			<AppModal visible={isOpen} onClose={handleClose} title={modalTitle} useScrollView={false}>
 				{searchable && (
 					<View
-						className="flex-row items-center mb-4 px-4 mx-4 h-11 rounded-lg border"
+						className="flex-row items-center px-4 h-11 rounded-lg border"
 						style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }}
 					>
 						<Ionicons name="search" size={12} color={colors.faint} style={{ marginRight: 8 }} />
@@ -208,7 +208,7 @@ export const AppSelect = ({
 							</View>
 						) : null
 					}
-					style={{ maxHeight: 600 }}
+					style={{ maxHeight: 600, flexShrink: 1 }}
 				/>
 			</AppModal>
 		</>

@@ -121,9 +121,6 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
         <View>
           <View style={{ flexDirection: "row", alignItems: "center", paddingBottom: 10 }}>
             <Text style={[label, { flex: 1 }]}>ACORDES · {part.name.toUpperCase()}</Text>
-            <Pressable onPress={() => setPick({ kind: "add" })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.accent, justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.accentSoft }}>+ Adicionar</Text>
-            </Pressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {partChords.length === 0 && <Text style={[small, { alignSelf: "center", paddingRight: 6 }]}>Nenhum acorde nesta parte ainda</Text>}
@@ -253,6 +250,8 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
         visible={pick !== null}
         title={pick?.kind === "sheet-replace" ? `Trocar ${pick.from} em toda a seção` : `Adicionar acorde · ${part.name}`}
         songChords={partChords}
+        // Adding to the chord set: the part's own chords are already on screen.
+        initialMode={pick?.kind === "add" ? "all" : undefined}
         capo={part.capo}
         onPick={onPick}
         onClose={() => setPick(null)}
@@ -262,9 +261,8 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
 
       <TuningModal visible={tuningOpen} part={part} onClose={() => setTuningOpen(false)} />
 
-      <AppModal visible={newProgOpen} onClose={() => setNewProgOpen(false)}>
+      <AppModal visible={newProgOpen} onClose={() => setNewProgOpen(false)} title={`Nova progressão · ${part.name}`}>
         <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Nova progressão · {part.name}</Text>
           <Text style={small}>Para qual parte da música?</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {[...new Set([...arrangement.map((s) => s.label ?? sectionTypeLabel(s.type)), "Intro", "Verso", "Refrão", "Ponte", "Solo", "Final"])].map((n) => (
@@ -343,9 +341,8 @@ function ProgressionRow({
 function TuningModal({ visible, part, onClose }: { visible: boolean; part: SongPart; onClose: () => void }) {
   const realm = useRealm();
   return (
-    <AppModal visible={visible} onClose={onClose}>
+    <AppModal visible={visible} onClose={onClose} title={`Afinação · ${part.name}`}>
       <View style={{ gap: 8 }}>
-        <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink, paddingBottom: 4 }}>Afinação · {part.name}</Text>
         {TUNINGS.map((t) => {
           const on = t.id === part.tuningId;
           return (

@@ -12,7 +12,8 @@ import { getTuning, TUNINGS } from "@/music/notes";
 import { colors, fonts } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, ScrollView, Text, TextInput, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { TabCard } from "./tab-card";
 import { belongsToPart, tabBuilderHref, tabColors, tabSource, tuningChipLabel } from "./tab-utils";
 
@@ -65,7 +66,7 @@ export function TabsPanel({ songId }: { songId: string }) {
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
-          <Pressable
+          <Press
             onPress={() => setTuningOpen(true)}
             disabled={!selected}
             accessibilityRole="button"
@@ -73,8 +74,8 @@ export function TabsPanel({ songId }: { songId: string }) {
             style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.borderStrong }}
           >
             <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{tuningChipLabel(tuning)} ▾</Text>
-          </Pressable>
-          <Pressable
+          </Press>
+          <Press
             onPress={() => setShowNotes((v) => !v)}
             accessibilityRole="switch"
             accessibilityState={{ checked: showNotes }}
@@ -95,7 +96,7 @@ export function TabsPanel({ songId }: { songId: string }) {
               <View style={{ position: "absolute", top: 2, left: showNotes ? 12 : 2, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.onAccent }} />
             </View>
             <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink }}>Notas reais</Text>
-          </Pressable>
+          </Press>
         </View>
 
         {selected && tabs.length === 0 && (
@@ -140,7 +141,7 @@ export function TabsPanel({ songId }: { songId: string }) {
       </ScrollView>
 
       {selected && (
-        <Pressable
+        <Press
           onPress={() => router.push(tabBuilderHref(songId, selected.id))}
           accessibilityRole="button"
           style={({ pressed }) => ({
@@ -156,7 +157,7 @@ export function TabsPanel({ songId }: { songId: string }) {
           })}
         >
           <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.onAccent }}>+ Nova tab</Text>
-        </Pressable>
+        </Press>
       )}
 
       {/* tuning list → saved on the part */}
@@ -165,7 +166,7 @@ export function TabsPanel({ songId }: { songId: string }) {
           {TUNINGS.map((t) => {
             const on = t.id === tuning.id;
             return (
-              <Pressable
+              <Press
                 key={t.id}
                 onPress={() => {
                   if (selected) updatePart(realm, selected.id, { tuningId: t.id });
@@ -186,7 +187,7 @@ export function TabsPanel({ songId }: { songId: string }) {
               >
                 <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 14, color: on ? colors.ink : colors.ink2 }}>{t.name}</Text>
                 <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.meta }}>{t.strings.join(" ")}</Text>
-              </Pressable>
+              </Press>
             );
           })}
           <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta, paddingTop: 4 }}>
@@ -196,9 +197,8 @@ export function TabsPanel({ songId }: { songId: string }) {
       </AppModal>
 
       {/* rename */}
-      <AppModal visible={renaming !== null} onClose={() => setRenaming(null)}>
+      <AppModal visible={renaming !== null} onClose={() => setRenaming(null)} title="Renomear tab">
         <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Renomear tab</Text>
           <TextInput
             value={renaming?.name ?? ""}
             onChangeText={(name) => setRenaming((r) => (r ? { ...r, name } : r))}
@@ -211,20 +211,20 @@ export function TabsPanel({ songId }: { songId: string }) {
             style={{ height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, color: colors.ink, fontFamily: fonts.ui, fontSize: 15 }}
           />
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Pressable
+            <Press
               onPress={() => setRenaming(null)}
               accessibilityRole="button"
               style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
             >
               <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>Cancelar</Text>
-            </Pressable>
-            <Pressable
+            </Press>
+            <Press
               onPress={saveRename}
               accessibilityRole="button"
               style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}
             >
               <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>Salvar</Text>
-            </Pressable>
+            </Press>
           </View>
         </View>
       </AppModal>

@@ -15,7 +15,8 @@ import { addTabBar, addTabNote, isBar, removeLastTabEvent, type TabData, type Ta
 import { useRotateToggle } from "@/hooks/useRotate";
 import { colors, fonts } from "@/theme";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -247,7 +248,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
             {fretWindow}
             {capoChip}
             <Chip label={tuning.name} />
-            <Pressable
+            <Press
               onPress={() => setPreviewOpen((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel={previewOpen ? "Esconder prévia da tab" : "Mostrar prévia da tab"}
@@ -262,7 +263,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
               }}
             >
               <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>{previewOpen ? "TAB ▸" : "◂ TAB"}</Text>
-            </Pressable>
+            </Press>
             <Chip
               label="⟲ Retrato"
               accessibilityLabel="Girar braço (retrato)"
@@ -339,7 +340,7 @@ function Chip({
   active?: boolean;
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : "text"}
@@ -360,13 +361,13 @@ function Chip({
       <Text numberOfLines={1} style={{ fontFamily: fonts.ui, fontSize: 12, color: active ? colors.ink : colors.ink3 }}>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 
 function FretWindow({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
   const arrow = (glyph: string, a11y: string, onPress?: () => void) => (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
@@ -375,7 +376,7 @@ function FretWindow({ label, onPrev, onNext }: { label: string; onPrev?: () => v
       style={{ width: 40, height: 40, borderRadius: 8, alignItems: "center", justifyContent: "center", opacity: onPress ? 1 : 0.35 }}
     >
       <Text style={{ fontSize: 18, color: colors.ink3 }}>{glyph}</Text>
-    </Pressable>
+    </Press>
   );
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -418,7 +419,7 @@ function Controls({
 }) {
   const preview = `5${"-".repeat(gap)}7`;
   const step = (glyph: string, a11y: string, onPress: () => void, disabled: boolean) => (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -427,10 +428,10 @@ function Controls({
       style={[ctl, vertical ? { flex: 1, height: 36 } : { width: 40, height: 44 }, disabled && { opacity: 0.4 }]}
     >
       <Text style={{ fontSize: 16, color: colors.ink3 }}>{glyph}</Text>
-    </Pressable>
+    </Press>
   );
   const big = (glyph: string, text: string, onPress: () => void, extra: { a11y: string; on?: boolean; disabled?: boolean; toggle?: boolean }) => (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={extra.disabled}
       accessibilityRole={extra.toggle ? "togglebutton" : "button"}
@@ -445,7 +446,7 @@ function Controls({
     >
       <Text style={{ fontFamily: fonts.mono, fontSize: 14, color: extra.on ? tabColors.noteAmber : colors.ink3 }}>{glyph}</Text>
       <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: extra.on ? tabColors.noteAmber : colors.ink3 }}>{text}</Text>
-    </Pressable>
+    </Press>
   );
 
   const interval = vertical ? (
@@ -552,14 +553,14 @@ function LandscapePreview({ title, lines, onClose }: { title: string; lines: str
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.mono, fontSize: 11, color: colors.meta, letterSpacing: 1 }}>
           {title.toUpperCase()}
         </Text>
-        <Pressable
+        <Press
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Minimizar prévia"
           style={{ width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
         >
           <Text style={{ color: colors.ink3 }}>–</Text>
-        </Pressable>
+        </Press>
       </View>
       <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })}>
         <View>

@@ -10,7 +10,6 @@ export type AppModalProps = {
     footer?: ReactNode;
     contentStyle?: StyleProp<ViewStyle>;
     style?: StyleProp<ViewStyle>;
-    padChildren?: boolean;
     footerStyle?: StyleProp<ViewStyle>;
     headerStyle?: StyleProp<ViewStyle>;
     rightComponent?: ReactNode;

@@ -26,7 +26,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type AccessibilityActionEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { type AccessibilityActionEvent, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -94,7 +95,7 @@ function BrightnessSlider({ value, onChange }: { value: number; onChange: (i: nu
               const on = i === value;
               const size = on ? 22 : 14;
               return (
-                <Pressable key={m.id} onPress={() => onChange(i)} hitSlop={{ top: 8, bottom: 8 }} style={{ width: STOP, height: 28, alignItems: "center", justifyContent: "center", overflow: "visible" }}>
+                <Press key={m.id} onPress={() => onChange(i)} hitSlop={{ top: 8, bottom: 8 }} style={{ width: STOP, height: 28, alignItems: "center", justifyContent: "center", overflow: "visible" }}>
                   <View
                     style={{
                       width: size,
@@ -105,7 +106,7 @@ function BrightnessSlider({ value, onChange }: { value: number; onChange: (i: nu
                       borderColor: on ? colors.accent : "#5a4d3e",
                     }}
                   />
-                </Pressable>
+                </Press>
               );
             })}
           </View>
@@ -249,15 +250,15 @@ export default function HarmonyModesScreen() {
         <SoundRow chords={shown} onPicked={(label) => show(`▶ Som: ${label}`)} />
 
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable
+          <Press
             onPress={listen}
             accessibilityRole="button"
             accessibilityLabel={`Ouvir em ${mode.name}`}
             style={({ pressed }) => [styles.listenBtn, pressed && { backgroundColor: colors.surfaceActive }]}
           >
             <Ionicons name="play" size={16} color={colors.ink2} />
-          </Pressable>
-          <Pressable
+          </Press>
+          <Press
             onPress={saveVariation}
             disabled={!changed}
             accessibilityRole="button"
@@ -267,8 +268,8 @@ export default function HarmonyModesScreen() {
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.ui, fontSize: 14, color: AMBER_LIGHT }}>
               Salvar como variação
             </Text>
-          </Pressable>
-          <Pressable
+          </Press>
+          <Press
             onPress={applyToSection}
             disabled={!changed}
             accessibilityRole="button"
@@ -278,7 +279,7 @@ export default function HarmonyModesScreen() {
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.onAccent }}>
               Usar {inSection(sec)}
             </Text>
-          </Pressable>
+          </Press>
         </View>
         {!changed && (
           <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>

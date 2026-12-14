@@ -37,6 +37,9 @@ export default function AppModal(props: AppModalProps) {
 			animationType="fade"
 			transparent
 			statusBarTranslucent
+			// Draw under the Android navigation bar too, so the backdrop covers the
+			// whole screen instead of stopping above the bar.
+			navigationBarTranslucent
 		>
 			<ModalOverlay onClose={onClose} />
 			<AppModalContent {...props}>{children}</AppModalContent>

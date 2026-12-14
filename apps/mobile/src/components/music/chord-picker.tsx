@@ -12,8 +12,10 @@ import { spell } from "@/music/notes";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { popIn, sheetIn } from "@/theme/motion";
 
 const STANDARD = [4, 9, 2, 7, 11, 4];
@@ -28,11 +30,14 @@ export function ChordPicker({
   onClose,
   onFindOnNeck,
   onOpenLibrary,
+  initialMode,
 }: {
   visible: boolean;
   title: string;
   /** Chord names already in the song/part. */
   songChords: string[];
+  /** Which list opens first; defaults to the song's chords when it has any. */
+  initialMode?: "song" | "all";
   capo?: number;
   onPick: (name: string, isNewToSong: boolean) => void;
   onClose: () => void;
@@ -41,16 +46,32 @@ export function ChordPicker({
 }) {
   const lib = useChordLibrary();
   const [query, setQuery] = useState("");
+  // Rise above the keyboard and get shorter, so the filter field and the first
+  // rows of chords stay visible while typing.
+  const keyboard = useModalKeyboard(visible);
+  const insets = useSafeAreaInsets();
+  const { overlap, windowHeight } = keyboard;
+  const sheetKeyboardStyle = useAnimatedStyle(() => {
+    // The sheet reaches the screen bottom; its padding clears the home indicator /
+    // navigation bar, which the keyboard covers once it is up.
+    const paddingBottom = 16 + Math.max(0, insets.bottom - overlap.value);
+    if (windowHeight.value === 0) return { bottom: overlap.value, paddingBottom };
+    return {
+      bottom: overlap.value,
+      paddingBottom,
+      maxHeight: Math.min(windowHeight.value * 0.78, windowHeight.value - overlap.value - insets.top - 12),
+    };
+  });
   const [mode, setMode] = useState<"song" | "all">("song");
   const [peek, setPeek] = useState<LibraryChord | null>(null);
 
   useEffect(() => {
     if (visible) {
       setQuery("");
-      setMode(songChords.length ? "song" : "all");
+      setMode(initialMode ?? (songChords.length ? "song" : "all"));
       setPeek(null);
     }
-  }, [visible, songChords.length]);
+  }, [visible, songChords.length, initialMode]);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,11 +86,12 @@ export function ChordPicker({
   }, [mode, query, songChords, lib]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={keyboard.onWindowLayout} />
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(10,8,5,0.55)" }} accessibilityLabel="Fechar" />
       <Animated.View
         entering={sheetIn}
-        style={{
+        style={[{
           position: "absolute",
           left: 0,
           right: 0,
@@ -82,9 +104,8 @@ export function ChordPicker({
           borderTopRightRadius: 22,
           paddingHorizontal: 16,
           paddingTop: 10,
-          paddingBottom: 30,
           gap: 12,
-        }}
+        }, sheetKeyboardStyle]}
       >
         <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderDrag }} />
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -120,7 +141,7 @@ export function ChordPicker({
             </Text>
           </Pressable>
         </View>
-        <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {items.length === 0 && (
             <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.meta, paddingVertical: 10 }}>
               {mode === "song" ? "Nenhum acorde na música ainda. Toque em “Todos os acordes”." : "Nenhum acorde com esse nome."}

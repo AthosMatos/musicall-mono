@@ -34,7 +34,8 @@ import {
 import { colors, fonts } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 /** Short function caption for a chord card ("repouso", "V do ii", "emprestado"…). */
@@ -114,7 +115,7 @@ function LensBody({ h, keyObj: key, songId }: { h: HarmonySection; keyObj: Key; 
           const caption = functionCaption(c, key);
           const roman = romanNumeral(c, key);
           return (
-            <Pressable
+            <Press
               onPress={() => playPreview([c], h.instrument)}
               accessibilityRole="button"
               accessibilityLabel={`${c}, grau ${roman}, ${caption.long}`}
@@ -130,7 +131,7 @@ function LensBody({ h, keyObj: key, songId }: { h: HarmonySection; keyObj: Key; 
               <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.ui, fontSize: 10, color }}>
                 {caption.short}
               </Text>
-            </Pressable>
+            </Press>
           );
         }}
       />
@@ -211,20 +212,20 @@ function LensBody({ h, keyObj: key, songId }: { h: HarmonySection; keyObj: Key; 
 
       {/* next steps */}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable
+        <Press
           onPress={() => router.push(harmonyHref("harmony-mutate", songId, h.sectionIdx))}
           accessibilityRole="button"
           style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.85 }]}
         >
           <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.onAccent }}>Mudar sentimento</Text>
-        </Pressable>
-        <Pressable
+        </Press>
+        <Press
           onPress={() => router.push(harmonyHref("harmony-modes", songId, h.sectionIdx))}
           accessibilityRole="button"
           style={({ pressed }) => [styles.amberBtn, pressed && { opacity: 0.75 }]}
         >
           <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: AMBER_LIGHT }}>Brilho / modo</Text>
-        </Pressable>
+        </Press>
       </View>
 
       {/* scales for a solo */}

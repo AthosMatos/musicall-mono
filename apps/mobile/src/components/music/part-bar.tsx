@@ -121,11 +121,8 @@ export function PartBar({
         </View>
       )}
 
-      <AppModal visible={modal !== null} onClose={() => setModal(null)}>
+      <AppModal visible={modal !== null} onClose={() => setModal(null)} title={modal === "rename" ? "Renomear parte" : "Nova parte"}>
         <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>
-            {modal === "rename" ? "Renomear parte" : "Nova parte"}
-          </Text>
           <TextInput
             value={name}
             onChangeText={setName}

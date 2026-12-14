@@ -8,7 +8,8 @@ import { CapoPicker } from "@/components/music/part-bar";
 import type { Tuning } from "@/music/notes";
 import { adaptTab, type TabData } from "@/music/tab";
 import { colors, fonts } from "@/theme";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { capoMessage, capoText, openNotesHighFirst, tabColors, tabGrid, type TabSource } from "./tab-utils";
 
 const ROW = 30;
@@ -111,7 +112,7 @@ function CapoBadge({ capo }: { capo: number }) {
 
 function SmallButton({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
@@ -127,7 +128,7 @@ function SmallButton({ label, onPress, primary }: { label: string; onPress: () =
       })}
     >
       <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: primary ? colors.accentSoft : colors.ink3 }}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -162,7 +163,7 @@ export function TabCard({
   const otherTuning = data && data.tuningId !== tuning.id;
 
   return (
-    <Pressable
+    <Press
       onLongPress={onMenu}
       delayLongPress={450}
       accessible={false}
@@ -173,7 +174,7 @@ export function TabCard({
           {label}
         </Text>
         {data && <CapoBadge capo={capo} />}
-        <Pressable
+        <Press
           onPress={onMenu}
           accessibilityRole="button"
           accessibilityLabel={`Opções da tab ${label}`}
@@ -181,7 +182,7 @@ export function TabCard({
           style={{ width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center" }}
         >
           <Text style={{ fontSize: 16, color: colors.ink3 }}>⋯</Text>
-        </Pressable>
+        </Press>
       </View>
 
       {data && msg ? (
@@ -230,6 +231,6 @@ export function TabCard({
           </View>
         </View>
       )}
-    </Pressable>
+    </Press>
   );
 }

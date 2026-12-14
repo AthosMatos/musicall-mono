@@ -6,7 +6,8 @@ import { type HarmonicFunction, type Key, keyLabelPt, keyName } from "@/music/th
 import { colors, fonts } from "@/theme";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { Press } from "@/components/ui/press";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -77,7 +78,7 @@ export function Pill({
   role?: "button" | "radio";
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole={role}
       accessibilityState={role === "radio" ? { checked: active } : { selected: active }}
@@ -96,7 +97,7 @@ export function Pill({
       <Text numberOfLines={1} style={{ fontFamily: fonts.uiSemiBold, fontSize: height >= 34 ? 13 : 12, color: active ? colors.ink : colors.ink3 }}>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -206,7 +207,7 @@ export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () 
     >
       <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 13, lineHeight: 18, color: colors.ink, paddingVertical: 8 }}>{toast.text}</Text>
       {toast.undo ? (
-        <Pressable
+        <Press
           onPress={() => {
             toast.undo?.();
             onHide();
@@ -215,7 +216,7 @@ export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () 
           style={{ height: 36, paddingHorizontal: 12, justifyContent: "center" }}
         >
           <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: AMBER_LIGHT }}>Desfazer</Text>
-        </Pressable>
+        </Press>
       ) : null}
     </Animated.View>
   );
@@ -243,7 +244,7 @@ export function EmptyHarmony({ songId, name }: { songId: string; name: string })
           Depois volte aqui para ver o tom, a função de cada acorde e ideias para mudar a sensação.
         </Text>
       </Card>
-      <Pressable
+      <Press
         onPress={() => router.dismissTo(`/song/${songId}`)}
         accessibilityRole="button"
         style={({ pressed }) => ({
@@ -256,7 +257,7 @@ export function EmptyHarmony({ songId, name }: { songId: string; name: string })
         })}
       >
         <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.onAccent }}>Abrir a Folha</Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }
