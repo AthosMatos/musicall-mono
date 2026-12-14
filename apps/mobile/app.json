@@ -2,7 +2,7 @@
   "expo": {
     "name": "MusicAll",
     "slug": "MusicAll",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "MusicAll",
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.athosladies.MusicAll",
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       "expo-router",
