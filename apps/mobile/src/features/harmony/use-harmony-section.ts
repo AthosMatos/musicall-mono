@@ -4,12 +4,14 @@
  */
 import { Song, type SongPart, useObject, useProfile } from "@/db";
 import { useSheetText, useSongParts } from "@/hooks/useSongParts";
+import { sectionName } from "@/i18n/labels";
 import { stopPreview } from "@/media/preview-sound";
 import { parseChordLoose } from "@/music/chords";
-import { chordsInOrder, parseSheet, type Section, sectionTypeLabel, type SectionType, type Sheet } from "@/music/markup";
+import { chordsInOrder, parseSheet, type Section, type SectionType, type Sheet } from "@/music/markup";
 import { deriveProgression } from "@/music/progression";
 import { detectKey, type Key, type KeyCandidate, parseKey } from "@/music/theory";
 import type { Href } from "expo-router";
+import { t } from "i18next";
 import { useEffect, useMemo, useState } from "react";
 
 export type HarmonyScreen = "harmony" | "harmony-mutate" | "harmony-modes";
@@ -25,12 +27,11 @@ export function sectionProgression(section: Section | null | undefined): string[
   return deriveProgression(chordsInOrder(section).filter((c) => parseChordLoose(c) !== null));
 }
 
-export function sectionName(section: Section): string {
-  return section.label ?? sectionTypeLabel(section.type);
-}
+export type SectionGender = "m" | "f" | "none";
 
-// Grammatical gender of the default section names ("o Verso", "a Ponte"). Unknown → no article.
-const GENDER: Record<SectionType, "m" | "f" | null> = {
+// Grammatical gender of the default section names in Portuguese ("o Verso", "a Ponte"); "none" → no
+// article, the name in quotes. Picks the variant of the "in / of / the section" phrases.
+const GENDER: Record<SectionType, SectionGender> = {
   intro: "f",
   pre: "m",
   chorus: "m",
@@ -38,28 +39,26 @@ const GENDER: Record<SectionType, "m" | "f" | null> = {
   bridge: "f",
   solo: "m",
   outro: "m",
-  other: null,
+  other: "none",
 };
 
-/** "no Verso", "na Ponte", "em “Interlúdio”". */
+export function sectionGender(section: Section): SectionGender {
+  return GENDER[section.type];
+}
+
+/** "no Verso", "na Ponte", "em “Interlúdio”" / "in the Verse". */
 export function inSection(section: Section): string {
-  const g = GENDER[section.type];
-  const name = sectionName(section);
-  return g === "m" ? `no ${name}` : g === "f" ? `na ${name}` : `em “${name}”`;
+  return t(`harmony.section.in.${sectionGender(section)}`, { name: sectionName(section) });
 }
 
-/** "do Verso", "da Ponte", "de “Interlúdio”". */
+/** "do Verso", "da Ponte", "de “Interlúdio”" / "of the Verse". */
 export function ofSection(section: Section): string {
-  const g = GENDER[section.type];
-  const name = sectionName(section);
-  return g === "m" ? `do ${name}` : g === "f" ? `da ${name}` : `de “${name}”`;
+  return t(`harmony.section.of.${sectionGender(section)}`, { name: sectionName(section) });
 }
 
-/** "o Verso", "a Ponte", "“Interlúdio”". */
+/** "o Verso", "a Ponte", "“Interlúdio”" / "the Verse". */
 export function theSection(section: Section): string {
-  const g = GENDER[section.type];
-  const name = sectionName(section);
-  return g === "m" ? `o ${name}` : g === "f" ? `a ${name}` : `“${name}”`;
+  return t(`harmony.section.the.${sectionGender(section)}`, { name: sectionName(section) });
 }
 
 const sameKey = (a: Key, b: Key): boolean => a.tonic === b.tonic && a.mode === b.mode;
@@ -72,7 +71,7 @@ export interface HarmonySection {
   /** Index into sheet.sections, -1 when the sheet has no sections. */
   sectionIdx: number;
   section: Section | null;
-  /** Display name ("Verso", "Refrão 2"…). */
+  /** Display name in the app language ("Verso", "Refrão 2"…). */
   name: string;
   /** The section's progression (recognizable chords only, one cycle). */
   chords: string[];
@@ -105,14 +104,12 @@ export function useHarmonySection(songId: string, sectionParam?: string, opts: {
 
   const sheet = useMemo(() => parseSheet(text), [text]);
 
-  const sectionsWithChords = useMemo(
-    () =>
-      sheet.sections
-        .map((s, index) => ({ index, name: sectionName(s), has: sectionProgression(s).length > 0 }))
-        .filter((s) => s.has)
-        .map(({ index, name }) => ({ index, name })),
+  const withChords = useMemo(
+    () => sheet.sections.flatMap((s, index) => (sectionProgression(s).length > 0 ? [index] : [])),
     [sheet],
   );
+  // Names follow the app language, so they are not memoized with the sheet.
+  const sectionsWithChords = withChords.map((index) => ({ index, name: sectionName(sheet.sections[index]) }));
 
   const requested = sectionParam != null && /^\d+$/.test(sectionParam) ? parseInt(sectionParam, 10) : NaN;
   const sectionIdx =

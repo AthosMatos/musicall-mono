@@ -195,5 +195,1188 @@
     "album": "album",
     "single": "single",
     "albumShort": "EP"
+  },
+  "sectionType": {
+    "intro": "Intro",
+    "pre": "Pre-chorus",
+    "chorus": "Chorus",
+    "verse": "Verse",
+    "bridge": "Bridge",
+    "solo": "Solo",
+    "outro": "Outro",
+    "other": "Section"
+  },
+  "sheet": {
+    "view": {
+      "emptyLyrics": "No lyrics yet.",
+      "writeLyrics": "write or paste the lyrics",
+      "hint": "Hold a word, chord or section name to edit.",
+      "editAsText": "edit as text (paste the whole lyrics)"
+    },
+    "toolbar": {
+      "chords": "Chords"
+    },
+    "map": {
+      "goTo": "Go to {{name}}"
+    },
+    "section": {
+      "synced": "synced with Chords",
+      "xray": "X-Ray",
+      "xrayOf": "X-Ray of {{name}}"
+    },
+    "selection": {
+      "hint": "Drag the handles to adjust the selection",
+      "alternative": "Alternative"
+    },
+    "autoScroll": {
+      "title": "Auto-scroll",
+      "pause": "Pause scrolling",
+      "followsBpm": "follows {{bpm}} BPM"
+    },
+    "toast": {
+      "undo": "Undo",
+      "chordAddedToSong": "{{chord}} added to the song's chords and progression",
+      "chordSet": "{{chord}} on “{{word}}”",
+      "chordRemoved": "{{chord}} removed",
+      "chordMovedForward": "{{chord}} moved one word forward",
+      "chordMovedBack": "{{chord}} moved one word back",
+      "repeatAdded": "Section set to repeat ×2",
+      "repeatRemoved": "Repeat removed",
+      "sectionTypeChanged": "Section is now {{type}}",
+      "noteAdded": "Note added",
+      "newSection": "New section: {{type}}",
+      "chordAtLineEnd": "{{chord}} now sits at the end of the line",
+      "sectionAdded": "New section: {{type}}"
+    },
+    "menu": {
+      "chord": "Chord",
+      "changeChord": "Change chord",
+      "alternative": "Alternative",
+      "note": "Note",
+      "newSection": "New section",
+      "repeat": "Repeat ×2",
+      "noRepeat": "No repeat",
+      "chordTitle": "Chord {{chord}}",
+      "change": "Change",
+      "seeNotes": "See notes",
+      "moveLeft": "Move ←",
+      "moveRight": "Move →",
+      "remove": "Remove",
+      "sectionType": "Section type",
+      "chordAtEnd": "Chord at end"
+    },
+    "picker": {
+      "title": "Chord over “{{word}}”",
+      "endTitle": "Chord at the end of the line"
+    },
+    "note": {
+      "title": "Note on “{{word}}”",
+      "placeholder": "e.g. softer, pause, fingerpicked"
+    },
+    "newSection": {
+      "title": "New section from this line"
+    },
+    "alt": {
+      "editTitle": "EDIT ALTERNATIVE",
+      "forTitle": "ALTERNATIVE FOR",
+      "shortLabel": "Short label",
+      "labelPlaceholder": "e.g. porch",
+      "text": "Alternative",
+      "textPlaceholder": "another way to say this line",
+      "markFavorite": "Mark as favorite",
+      "favorite": "Favorite",
+      "delete": "Delete alternative",
+      "deleteConfirm": "Delete alternative?",
+      "original": "ORIGINAL · {{text}}",
+      "new": "New alternative"
+    },
+    "paper": {
+      "empty": "Write the lyrics to see the sheet.",
+      "calculating": "calculating…",
+      "settings": "Settings",
+      "generating": "Generating…",
+      "pdfError": "Couldn't create the PDF.",
+      "fileFallback": "song",
+      "a4": "A4",
+      "letter": "Letter",
+      "portrait": "Portrait",
+      "landscape": "Landscape",
+      "portraitInfo": "portrait",
+      "landscapeInfo": "landscape",
+      "cols": "{{n}} col",
+      "sheets_one": "{{count}} page",
+      "sheets_other": "{{count}} pages",
+      "settingsTitle": "Sheet settings",
+      "paperLabel": "Paper",
+      "orientation": "Orientation",
+      "columns": "Columns",
+      "sheetsLabel": "Pages",
+      "margin": "Margin",
+      "font": "Font size",
+      "autoOption": "Auto",
+      "auto": "auto",
+      "decrease": "Decrease {{label}}",
+      "increase": "Increase {{label}}",
+      "settingsHint": "Each song keeps its own settings. Below 16 pt the sheet warns that the font is too small for the stage.",
+      "tuningKey": "Tuning",
+      "warning": {
+        "noFit": "doesn't fit",
+        "sheets_one": "needed {{count}} page",
+        "sheets_other": "needed {{count}} pages",
+        "smallFont": "font too small for the stage"
+      }
+    },
+    "songEdit": {
+      "heading": "Edit song",
+      "title": "Title",
+      "key": "Key",
+      "status": "Status",
+      "type": "Type",
+      "typeTrack": "Album track",
+      "typeSingle": "Single",
+      "ownCover": "Own cover",
+      "albumCover": "Album cover",
+      "singleHint": "This song gets its own Images tab.",
+      "albumHint": "Uses the cover of “{{album}}”. No Images tab.",
+      "noAlbumHint": "Not in an album yet: shows the default gradient."
+    },
+    "song": {
+      "tabSheet": "Sheet",
+      "menuEditSong": "Edit song",
+      "menuEditAsText": "Edit lyrics as text",
+      "capo": "Capo {{n}}",
+      "screen": "Screen",
+      "paper": "Paper",
+      "deleteAudio": "Delete this audio?",
+      "image": "Image",
+      "useAsCover": "Use as cover"
+    },
+    "editText": {
+      "mode": "lyrics as text"
+    },
+    "gap": {
+      "here": "New section here",
+      "hint": "+ section",
+      "title": "New section: {{type}}",
+      "placeholder": "Type the section's lines (optional). Add chords afterwards by holding the words."
+    }
+  },
+  "chordTools": {
+    "panel": {
+      "capoChip": "Capo {{n}} ▾",
+      "noCapoChip": "No capo ▾",
+      "capoHint": "This part's capo (0 = no capo)",
+      "chordsHeader": "CHORDS · {{name}}",
+      "noChords": "No chords in this part yet",
+      "onSheetTitle": "This chord is written in the Sheet. Remove it there to take it off the list.",
+      "removeChordTitle": "Remove this chord from the part?",
+      "removeChord": "Remove",
+      "addChord": "Add chord",
+      "findOnNeck": "Find on the neck",
+      "library": "Library",
+      "progressionsHeader": "PROGRESSIONS · {{name}}",
+      "generated": "⟲ Generated from the chords in the Sheet. Changing a chord here also changes the Sheet.",
+      "emptySheetProgs": "Put chords over the lyrics in the Sheet (hold a word → Chord) and the progressions show up here.",
+      "replace": "Replace",
+      "remove": "Remove",
+      "deleteProgTitle": "Delete “{{name}}”?",
+      "newProgButton": "+ Progression",
+      "arrangementHeader": "SONG ARRANGEMENT · SAME IN ALL PARTS",
+      "arrangementHint": "The order comes from the Sheet's sections.",
+      "legacyHeader": "TEXT CHART (PREVIOUS VERSION)",
+      "replaceInSection": "Replace {{chord}} across the section",
+      "addChordTitle": "Add chord · {{name}}",
+      "newProgTitle": "New progression · {{name}}",
+      "newProgWhich": "Which part of the song?",
+      "legacyTitle": "Text chart",
+      "analyzeLabel": "X-Ray of {{name}}",
+      "analyze": "X-Ray",
+      "tuningTitle": "Tuning · {{name}}"
+    },
+    "picker": {
+      "close": "Close",
+      "filter": "Filter…",
+      "songChords": "Song chords ({{count}})",
+      "allChordsHeader": "All chords · + adds to the song",
+      "tapHold": "tap to pick · hold to preview",
+      "toggleAll": "All chords ▸",
+      "toggleSong": "◂ Song only",
+      "emptySong": "No chords in the song yet. Tap “All chords”.",
+      "emptyAll": "No chord with that name.",
+      "chordLabel": "Chord {{name}}",
+      "chordHint": "Tap to pick, hold to preview the chord",
+      "dontKnow": "I don't know the name: find on the neck",
+      "library": "Library",
+      "peekCapo": "with capo {{capo}} sounds {{sounds}}",
+      "peekNoCapo": "no capo",
+      "peekFrom": "from fret {{n}}",
+      "peekOpen": "open position",
+      "peekRelease": "Release to close · quick tap to pick"
+    },
+    "parts": {
+      "defaultName": "New part",
+      "mainTitle": "Main part",
+      "mainBody": "The part linked to the Sheet can't be deleted. You can rename it.",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteBody": "This part's tabs will be deleted too.",
+      "delete": "Delete",
+      "barTitle": "PART",
+      "new": "New part",
+      "rename": "Rename “{{name}}”",
+      "renameTitle": "Rename part",
+      "placeholder": "e.g. Dist alt",
+      "suggestion": {
+        "distAlt": "Dist alt",
+        "distSupport": "Dist rhythm",
+        "acoustic": "Acoustic",
+        "slide": "Slide",
+        "keys": "Keys"
+      },
+      "explainer": "Each part keeps its own capo, tuning, chords, progressions and tabs.",
+      "create": "Create"
+    },
+    "capo": {
+      "none": "No capo",
+      "atFret": "Capo at fret {{n}}"
+    },
+    "mini": {
+      "baseFret": "{{n}}"
+    },
+    "pip": {
+      "show": "Show preview",
+      "fullscreen": "Full screen",
+      "minimize": "Minimize"
+    },
+    "fretboard": {
+      "stringState": "String {{n}}: {{state}}",
+      "muted": "muted",
+      "open": "open",
+      "fretted": "fretted",
+      "cell": "String {{string}}, fret {{fret}}"
+    },
+    "tuning": {
+      "standard": "Standard",
+      "drop-d": "Drop D",
+      "half-down": "Half step down",
+      "whole-down": "Whole step down",
+      "drop-c": "Drop C",
+      "dadgad": "DADGAD",
+      "open-g": "Open G",
+      "open-d": "Open D"
+    },
+    "interval": {
+      "0": "root",
+      "1": "minor 2nd",
+      "2": "9th / 2nd",
+      "3": "minor 3rd",
+      "4": "major 3rd",
+      "5": "4th",
+      "6": "diminished 5th",
+      "7": "5th",
+      "8": "augmented 5th",
+      "9": "6th",
+      "10": "minor 7th",
+      "11": "major 7th"
+    },
+    "library": {
+      "deleteMineTitle": "Delete this chord of yours?",
+      "delete": "Delete",
+      "hideHint": "Hide this chord from the library? It keeps working in songs and can be shown again under “Hidden”.",
+      "hide": "Hide",
+      "title": "Known chords",
+      "counts": "{{builtIn}} built-in · {{mine}} mine",
+      "search": "Search (e.g. Am7, sus, maj7)",
+      "hidden": "Hidden ({{count}})",
+      "showAgain": "show again",
+      "mine": "mine",
+      "barre": "barre",
+      "empty": "No chords found.",
+      "newChord": "+ New chord"
+    },
+    "finder": {
+      "nameNeededTitle": "Give it a name",
+      "nameNeededBody": "I didn't recognize this chord. Type a name to save it.",
+      "title": "Find chord",
+      "clear": "Clear",
+      "barre": "Barre",
+      "barreAt": "Barre {{n}} ✕",
+      "barrePending": "Barre…",
+      "barreHelp": "Tap the barre's fret, on the lowest string it covers.",
+      "fretsPrev": "◂ frets",
+      "fretsNext": "frets ▸",
+      "fretsRange": "frets {{from}}–{{to}}",
+      "legendRoot": "root",
+      "legendOthers": "other notes",
+      "legendOpen": "open string",
+      "chordHeader": "CHORD",
+      "also": "also: {{names}}",
+      "unknown": "not recognized: give it a name",
+      "partSuffix": " · part {{name}}",
+      "chordFallback": "chord",
+      "saveSong": "Save {{name}} to the song",
+      "saveLibrary": "Save {{name}} to the library"
+    },
+    "detail": {
+      "shape": "SHAPE",
+      "soundsAs": "SOUNDS AS",
+      "listen": "Play {{name}}",
+      "capoHeader": "PLAY WITH CAPO ON FRET",
+      "writtenWith": "· WRITTEN WITH {{n}}",
+      "capoLabel": "capo {{n}}",
+      "noShape": "There's no diagram for {{name}} in the library. Create one in “Find on the neck”.",
+      "otherShapes": "OTHER SHAPES ({{i}}/{{n}})",
+      "notesHeaderCapo": "CHORD NOTES · {{tuning}}, CAPO {{n}}",
+      "notesHeaderNoCapo": "CHORD NOTES · {{tuning}}, NO CAPO"
+    }
+  },
+  "tabTools": {
+    "capo": {
+      "none": "no capo",
+      "noneCap": "No capo",
+      "label": "capo {{n}}",
+      "labelCap": "Capo {{n}}",
+      "short": "capo {{n}}"
+    },
+    "msg": {
+      "below": "With capo {{capo}} some notes would fall below the capo (×). Pick a lower fret.",
+      "asWritten": "As written. The strings on the left show the note with the capo.",
+      "recalculated": "Same sound, frets recalculated ({{shift}}) to play {{where}}.",
+      "whereNone": "without a capo",
+      "whereCapo": "with the capo on fret {{capo}}"
+    },
+    "card": {
+      "empty": "Empty tab.",
+      "openStrings": "Open strings with {{capo}}: {{notes}}",
+      "options": "Options for tab {{label}}",
+      "playWithCapo": "Play with capo on fret",
+      "writtenWithCapo": "written with capo {{n}}",
+      "writtenNoCapo": "written without capo",
+      "otherTuning": "Notes calculated with the part's tuning ({{tuning}}).",
+      "editNeck": "Edit on the neck",
+      "editText": "Edit text",
+      "emptyText": "(empty)",
+      "freeText": "Free text — it couldn't be read as a tab, so it's kept as written."
+    },
+    "panel": {
+      "defaultTitle": "Tab",
+      "rename": "Rename",
+      "deleteTitle": "Delete “{{label}}”?",
+      "deleteBody": "The tab will be deleted. This can't be undone.",
+      "tuningA11y": "Tuning: {{name}}. Change",
+      "realNotes": "Real notes",
+      "emptyState": "No tabs in part {{part}} yet.\nTap “New tab” to build one on the neck.",
+      "legendFret": "fret",
+      "legendNote": "sounding note",
+      "newTab": "+ New tab",
+      "tuningTitle": "Part tuning",
+      "tuningHint": "Applies to part {{part}}: changes the string names and the real notes of its tabs.",
+      "renameTitle": "Rename tab",
+      "renamePlaceholder": "e.g. verse riff",
+      "editTextTitle": "Edit text",
+      "editTextTitleNamed": "Edit text · {{label}}"
+    },
+    "builder": {
+      "capoLocked": "This tab already has notes written with this capo. To play with another capo, use the capo picker on the Tab tab: frets are recalculated without changing the tab.",
+      "fretsRange": "frets 0–{{count}}",
+      "fretsRangeFrom": "frets 0 · {{from}}–{{to}}",
+      "nameLabel": "Tab name",
+      "capoChipA11y": "{{capo}} of part {{part}}. Change",
+      "previewTitle": "tab · {{name}}",
+      "legacyNote": "This tab was free text: changes go to a new copy and the original text stays on the Tab tab.",
+      "capoModalTitle": "Capo · {{part}}",
+      "capoModalHint": "The tab is written from the capo: fret 0 is the open string with the capo on. Applies to the whole part.",
+      "previewHide": "Hide tab preview",
+      "previewShow": "Show tab preview",
+      "rotatePortrait": "⟲ Portrait",
+      "rotatePortraitA11y": "Rotate neck (portrait)",
+      "rotateLandscape": "⟲ Rotate",
+      "rotateLandscapeA11y": "Rotate neck (landscape)",
+      "header": "Build tab · {{part}}",
+      "swipeHint": "Drag the neck to see other frets",
+      "lowerFrets": "Lower frets",
+      "higherFrets": "Higher frets",
+      "interval": "Spacing",
+      "intervalA11y_one": "Spacing of {{count}} dash",
+      "intervalA11y_other": "Spacing of {{count}} dashes",
+      "lessSpace": "Less space",
+      "moreSpace": "More space",
+      "stack": "Stack",
+      "stackA11y": "Stack: put notes in the same column",
+      "bar": "Bar",
+      "barA11y": "Insert bar line",
+      "undo": "Undo",
+      "undoA11y": "Undo the last step",
+      "previewEmptyA11y": "Tab preview: empty",
+      "previewColumnsA11y_one": "Tab preview: {{count}} column of notes",
+      "previewColumnsA11y_other": "Tab preview: {{count}} columns of notes",
+      "firstNoteHint": "Tap a fret on the neck to write the first note.",
+      "minimize": "Minimize preview"
+    }
+  },
+  "harmony": {
+    "note": {
+      "C": "C",
+      "D": "D",
+      "E": "E",
+      "F": "F",
+      "G": "G",
+      "A": "A",
+      "B": "B"
+    },
+    "key": {
+      "name": {
+        "major": "{{note}} major",
+        "minor": "{{note}} minor"
+      },
+      "display": {
+        "major": "{{note}} major ({{symbol}})",
+        "minor": "{{note}} minor ({{symbol}})"
+      },
+      "mode": {
+        "major": "major",
+        "minor": "minor"
+      }
+    },
+    "function": {
+      "tonic": "rest",
+      "subdominant": "departure",
+      "dominant": "tension",
+      "borrowed": "borrowed"
+    },
+    "origin": {
+      "secondaryShort": "V of {{target}}",
+      "secondary": "secondary dominant (V of {{target}})",
+      "borrowed": {
+        "lydian": "borrowed from Lydian",
+        "mixolydian": "borrowed from Mixolydian",
+        "dorian": "borrowed from Dorian",
+        "phrygian": "borrowed from Phrygian",
+        "locrian": "borrowed from Locrian",
+        "ionian": "borrowed from {{tonic}} major",
+        "aeolian": "borrowed from {{tonic}} minor"
+      },
+      "chromatic": "chromatic",
+      "chromaticLong": "chromatic, outside the key"
+    },
+    "tension": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    },
+    "chordDegree": "{{chord}}, degree {{roman}}",
+    "outOfKey": "out of key",
+    "undo": "Undo",
+    "sound": {
+      "a11y": "Preview sound",
+      "label": "sound",
+      "picked": "Sound: {{name}}"
+    },
+    "empty": {
+      "titleNamed": "{{name}} has no chords yet",
+      "title": "This song has no chords yet",
+      "howTo": "Harmony reads the chords written in the Sheet. To add one, open the Sheet, hold a word and tap <b>Chord</b>: it shows up in blue, above the syllable.",
+      "typing": "If you'd rather type, use “Edit lyrics as text” and write the chord in double brackets before the syllable, like <code>{{example}}</code>.",
+      "after": "Then come back here to see the key, what each chord does and ideas to change the feeling.",
+      "openSheet": "Open the Sheet"
+    },
+    "section": {
+      "in": {
+        "m": "in the {{name}}",
+        "f": "in the {{name}}",
+        "none": "in “{{name}}”"
+      },
+      "of": {
+        "m": "of the {{name}}",
+        "f": "of the {{name}}",
+        "none": "of “{{name}}”"
+      },
+      "the": {
+        "m": "the {{name}}",
+        "f": "the {{name}}",
+        "none": "“{{name}}”"
+      }
+    },
+    "lens": {
+      "title": "X-Ray",
+      "titleNamed": "X-Ray · {{name}}",
+      "part": "part {{name}}",
+      "sectionA11y": "Section",
+      "tapToListen": "Tap to listen",
+      "songKey": "song key",
+      "likelyKey": "likely key",
+      "alsoPossible": "also possible: {{keys}}",
+      "matchA11y": "The chords are a {{pct}}% match for {{key}}",
+      "confidenceA11y": "{{pct}}% confidence in {{key}}",
+      "tendsToSound": "tends to sound…",
+      "tension": "tension",
+      "tensionA11y": "Tension: {{list}}",
+      "circle": "circle of 5ths",
+      "scales": "Scales for a solo:"
+    },
+    "circle": {
+      "a11y": "Circle of fifths, key of {{key}}.",
+      "inProgression": "In the progression: {{chords}}.",
+      "inKey": "Also in the key: {{chords}}."
+    },
+    "mood": {
+      "empty": "Add chords to see what the progression sounds like.",
+      "tag": {
+        "pop": "pop",
+        "optimistic": "optimistic",
+        "emotional": "emotional",
+        "melancholic": "melancholic",
+        "epic": "epic",
+        "rock": "rock",
+        "fifties": "’50s",
+        "nostalgic": "nostalgic",
+        "sweet": "sweet",
+        "jazz": "jazz",
+        "circular": "circular",
+        "sophisticated": "sophisticated",
+        "resolved": "resolved",
+        "dramatic": "dramatic",
+        "cadence": "cadence",
+        "satisfying": "satisfying",
+        "classic": "classic",
+        "dark": "dark",
+        "heroic": "heroic",
+        "soundtrack": "soundtrack",
+        "minor": "minor",
+        "sad": "sad",
+        "introspective": "introspective",
+        "folk": "folk",
+        "blues": "blues",
+        "groove": "groove",
+        "rockAndRoll": "rock’n’roll",
+        "bright": "bright",
+        "suspended": "suspenseful",
+        "open": "open",
+        "colorful": "colorful",
+        "tense": "tense",
+        "calm": "calm"
+      },
+      "start": {
+        "tonic": "at rest",
+        "subdominant": "moving away",
+        "dominant": "on tension",
+        "borrowed": "outside the key"
+      },
+      "end": {
+        "tonic": "ends at rest, sounding resolved",
+        "subdominant": "ends moving away, sounding open and in motion",
+        "dominant": "ends on tension, asking to come back home",
+        "borrowed": "ends outside the key, sounding unexpected"
+      },
+      "generic": "Starts {{start}} and {{end}}.",
+      "genericBorrowed_one": "Starts {{start}} and {{end}}, with {{count}} chord from outside the key adding color.",
+      "genericBorrowed_other": "Starts {{start}} and {{end}}, with {{count}} chords from outside the key adding color."
+    },
+    "pattern": {
+      "popAxis": "The progression behind a thousand pop hits: upbeat, with a pang of emotion on the vi.",
+      "popAxisFromVi": "The same chords as I–V–vi–IV, starting on the vi: more melancholic and grand.",
+      "popAxisMinor": "The minor side of the “four pop chords”: melancholic and epic, very alt-rock.",
+      "doowop": "The ’50s “doo-wop” progression: sweet, nostalgic and romantic.",
+      "turnaround": "The classic turnaround: it goes round in a circle and always glides back to the I.",
+      "twoFiveOne": "The jazz and bossa cadence: it sets up, builds tension and resolves smoothly.",
+      "twoFiveOneMinor": "The minor ii–V–i: a jazz and bolero cadence, tense until it resolves on the i.",
+      "perfectCadence": "Perfect cadence: moves away, builds tension and arrives home. Sounds like an ending.",
+      "oneFourFive": "The most classic rock and folk backbone: leaves home, wanders off and comes back strong.",
+      "minorDescent": "A descent through natural minor: epic and dramatic, common in rock and film scores.",
+      "minorRise": "Climbs from bVI to bVII and back to i: heroic, straight out of a film score.",
+      "minorDrama": "Minor with a major V: classic drama, the tension pulls hard back to the i.",
+      "allMinor": "All minor: melancholic and introspective, without the pull of a major V.",
+      "blues12": "Sounds like a 12-bar blues: I, IV and V taking turns, ideally with 7ths."
+    },
+    "patternLabel": {
+      "blues12": "12-bar"
+    },
+    "scale": {
+      "kind": {
+        "majorPentatonic": "{{root}} major pentatonic",
+        "minorPentatonic": "{{root}} minor pentatonic",
+        "ionian": "{{root}} major (Ionian)",
+        "mixolydian": "{{root}} Mixolydian",
+        "lydian": "{{root}} Lydian",
+        "aeolian": "{{root}} natural minor (Aeolian)",
+        "dorian": "{{root}} Dorian",
+        "harmonicMinor": "{{root}} harmonic minor",
+        "blues": "{{root}} blues"
+      },
+      "because": "{{scale}} (because of the {{chord}})"
+    },
+    "feeling": {
+      "sadder": "Sadder",
+      "happier": "Happier",
+      "tenser": "More tension",
+      "calmer": "Calmer",
+      "brighter": "Brighter",
+      "dark": "Dark",
+      "nostalgic": "Nostalgic",
+      "hopeful": "Hopeful",
+      "dreamy": "Dreamy",
+      "romantic": "Romantic",
+      "mysterious": "Mysterious",
+      "epic": "Epic",
+      "heavy": "Heavy",
+      "blues": "Blues",
+      "jazz": "Jazz",
+      "bossa": "Bossa nova",
+      "surprise": "Surprise"
+    },
+    "mutate": {
+      "title": "Change feeling",
+      "subtitle": "{{name}} · key of {{key}}",
+      "pickChord": "tap the chord you want to change",
+      "changed": "changed",
+      "wantItToSound": "I want it to sound…",
+      "feelingCount_one": "{{count}} feeling · swipe ›",
+      "feelingCount_other": "{{count}} feelings · swipe ›",
+      "feelingA11y": "Feeling",
+      "noSubs": "No “{{feeling}}” swaps for {{chord}} in this key. Try another feeling or another chord.",
+      "playing": "Playing {{chords}} (with {{chord}})",
+      "notFound": "Couldn't find {{chord}} {{section}}.",
+      "applied": "{{from}} → {{to}} {{section}}. The Sheet and Chords were updated.",
+      "listenA11y": "Listen to the progression with {{chord}}",
+      "applyA11y": "Replace {{from}} with {{to}} {{section}}"
+    },
+    "modes": {
+      "title": "Brightness / mode",
+      "titleSection": "Brightness {{section}}",
+      "center": "centered on {{note}}",
+      "intro": "Same degrees ({{romans}}), another mode. Slide to make it brighter or darker.",
+      "brighterEnd": "brighter",
+      "darkerEnd": "darker",
+      "sliderA11y": "Mode, from brightest to darkest",
+      "brighterAction": "Brighter",
+      "darkerAction": "Darker",
+      "tendsToSound": "tends to sound {{mood}}",
+      "changesFrom": "changed from {{chord}}",
+      "scaleLabel": "scale · changed notes in amber",
+      "scaleA11y": "Scale: {{notes}}",
+      "currentHint": "This is how {{section}} sounds now.",
+      "playing": "Playing {{chords}} ({{mode}})",
+      "listenA11y": "Listen in {{mode}}",
+      "saveVariation": "Save as variation",
+      "useIn": "Use {{section}}",
+      "variationSaved": {
+        "m": "Variation “{{label}}” saved at the end of the Sheet. The original {{name}} is unchanged.",
+        "f": "Variation “{{label}}” saved at the end of the Sheet. The original {{name}} is unchanged.",
+        "none": "Variation “{{label}}” saved at the end of the Sheet. The original “{{name}}” is unchanged."
+      },
+      "applied": "{{name}} is now {{chords}}. Sheet and Chords updated.",
+      "isCurrent": "This is the current mode: pick another to compare.",
+      "noChange": "In {{mode}}, these chords stay the same."
+    },
+    "mode": {
+      "lydian": {
+        "name": "Lydian",
+        "plain": "Lydian",
+        "short": "Lyd",
+        "mood": "dreamy, floating",
+        "tip": "The defining note is the raised 4th ({{raised4}}). The signature chord is the major II ({{II}}): try swapping the {{IV}} for {{II}}."
+      },
+      "ionian": {
+        "name": "Ionian (major)",
+        "plain": "Ionian",
+        "short": "Major",
+        "mood": "happy, resolved",
+        "tip": "The “normal” major key, the reference: everything resolves to the tonic."
+      },
+      "mixolydian": {
+        "name": "Mixolydian",
+        "plain": "Mixolydian",
+        "short": "Mixo",
+        "mood": "sunny, rock, carefree",
+        "tip": "The 7th drops ({{from}}→{{to}}): the V turns minor and resolving feels less “mandatory”. Used a lot in rock."
+      },
+      "dorian": {
+        "name": "Dorian",
+        "plain": "Dorian",
+        "short": "Dor",
+        "mood": "melancholic but hopeful",
+        "tip": "Minor, but the IV stays major ({{IV}}). Sounds sad and groovy at the same time."
+      },
+      "aeolian": {
+        "name": "Aeolian (minor)",
+        "plain": "Aeolian",
+        "short": "Minor",
+        "mood": "sad, introspective",
+        "tip": "The natural minor key: everything darkens, iv and v turn minor."
+      },
+      "phrygian": {
+        "name": "Phrygian",
+        "plain": "Phrygian",
+        "short": "Phr",
+        "mood": "dark, tense, flamenco",
+        "tip": "The minor 2nd ({{flat2}}) gives it a Spanish/metal flavor. The V turns diminished."
+      },
+      "locrian": {
+        "name": "Locrian",
+        "plain": "Locrian",
+        "short": "Loc",
+        "mood": "unstable, unsettling",
+        "tip": "The I itself is diminished: there's no solid home. Use it as color, rarely as a base."
+      }
+    },
+    "sub": {
+      "sadder": {
+        "minorVersion": {
+          "title": "Minor version",
+          "why": "Swaps the major 3rd for the minor: same spot, a more melancholic color."
+        },
+        "relativeMinor": {
+          "title": "Relative minor",
+          "why": "Almost all the same notes, but centered on minor: more introspective."
+        },
+        "borrowedIv": {
+          "title": "Borrowed minor iv",
+          "why": "Comes from {{tonic}} minor. A bittersweet ballad classic."
+        },
+        "viInstead": {
+          "title": "vi instead",
+          "why": "Takes the passage to the minor side of the key."
+        },
+        "minorSeventh": {
+          "title": "Minor 7th",
+          "why": "The 7th makes the sadness softer, almost resigned."
+        },
+        "minorIv": {
+          "title": "Minor iv",
+          "why": "The iv of the minor key: a bittersweet ballad classic."
+        },
+        "iInstead": {
+          "title": "i instead",
+          "why": "Lands on the minor tonic: the most introspective point of the key."
+        }
+      },
+      "happier": {
+        "sixth": {
+          "title": "Add the 6th",
+          "why": "Sweet and sunny, classic pop."
+        },
+        "ninth": {
+          "title": "Add the 9th",
+          "why": "Opens up the chord and makes everything lighter."
+        },
+        "IVInstead": {
+          "title": "IV instead",
+          "why": "Leaves the drama behind for the key's “sunny day”."
+        },
+        "majorVersion": {
+          "title": "Major version",
+          "why": "Swaps the minor 3rd for the major: same spot, a brighter color."
+        },
+        "relativeMajor": {
+          "title": "bIII (relative major)",
+          "why": "Goes to the relative major: the sky opens without leaving the key."
+        },
+        "dorianIV": {
+          "title": "Major IV (Dorian)",
+          "why": "The iv turns major, borrowed from Dorian: the music smiles."
+        }
+      },
+      "tenser": {
+        "seventh": {
+          "title": "Add the 7th",
+          "why": "The minor 7th makes you want to move on to the next chord."
+        },
+        "sus7": {
+          "title": "Suspended 7th",
+          "why": "Holds off the resolution: hangs in the air before it falls."
+        },
+        "viiDim": {
+          "title": "vii° instead",
+          "why": "Does the V's job without the root: more unstable, it begs to resolve."
+        },
+        "dominant": {
+          "title": "Make it dominant (7)",
+          "why": "Major 3rd and minor 7th: makes you want to move on to the next chord."
+        },
+        "V7": {
+          "title": "V7 instead",
+          "why": "The dominant 7th: the strongest tension in the key, it wants to go home."
+        },
+        "V7harmonic": {
+          "title": "V7 (harmonic minor)",
+          "why": "The major V with a 7th pulls hard back to the minor tonic."
+        }
+      },
+      "calmer": {
+        "sus2": {
+          "title": "sus2",
+          "why": "Without the tension of the 3rd: tranquil."
+        },
+        "Imaj7": {
+          "title": "Imaj7",
+          "why": "Total rest, soft."
+        },
+        "iii7": {
+          "title": "iii7",
+          "why": "Gentle, unhurried."
+        },
+        "i7": {
+          "title": "i7",
+          "why": "A soft rest on the minor tonic."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "Gentle and open, unhurried."
+        }
+      },
+      "brighter": {
+        "sus2": {
+          "title": "No 3rd (sus2)",
+          "why": "Neither major nor minor: open, modern, “indie”."
+        },
+        "ninth": {
+          "title": "Add the 9th",
+          "why": "Adds sparkle without changing the chord's function."
+        },
+        "lydianII": {
+          "title": "Major II (Lydian color)",
+          "why": "Borrowed from Lydian: sounds dreamy, floating."
+        },
+        "dorianIV": {
+          "title": "Major IV (Dorian color)",
+          "why": "Borrowed from Dorian: the iv turns major and the color brightens."
+        }
+      },
+      "dark": {
+        "phrygianII": {
+          "title": "bII (Phrygian)",
+          "why": "A half step above the tonic: drama, shadow."
+        },
+        "dim": {
+          "title": "Diminished",
+          "why": "Pulls the floor out: sounds menacing."
+        },
+        "bvi": {
+          "title": "Minor bvi",
+          "why": "Dark, like a thriller score."
+        }
+      },
+      "nostalgic": {
+        "minorIv": {
+          "title": "Minor iv",
+          "why": "The major turned minor: pure longing."
+        },
+        "majorSeventh": {
+          "title": "Major 7th",
+          "why": "Sweet and wistful, like late afternoon."
+        },
+        "bVImaj7": {
+          "title": "bVImaj7",
+          "why": "A distant memory, common in ballads."
+        },
+        "minorSeventh": {
+          "title": "Add the 7th",
+          "why": "Sweet and wistful, like late afternoon."
+        },
+        "iv6": {
+          "title": "iv with a 6th",
+          "why": "The iv with Dorian's major 6th: longing with a ray of light."
+        }
+      },
+      "hopeful": {
+        "IVadd9": {
+          "title": "IVadd9",
+          "why": "Opens up like a sunrise."
+        },
+        "bVII": {
+          "title": "bVII",
+          "why": "Lifts you up, an “it's going to be OK” feeling."
+        },
+        "sus4": {
+          "title": "Resolving sus4",
+          "why": "Holds on and lets go: relief."
+        },
+        "bIIIadd9": {
+          "title": "bIIIadd9",
+          "why": "The relative major with a 9th: opens up like a sunrise."
+        }
+      },
+      "dreamy": {
+        "lydianII": {
+          "title": "Major II (Lydian)",
+          "why": "The raised 4th pulls the floor out: it floats."
+        },
+        "sus2": {
+          "title": "sus2",
+          "why": "No 3rd: ethereal, open."
+        },
+        "iii7": {
+          "title": "iii7",
+          "why": "Soft and hazy."
+        },
+        "dorianIV": {
+          "title": "Major IV (Dorian)",
+          "why": "Dorian's major 6th brightens the minor: it floats."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "Soft and hazy."
+        }
+      },
+      "romantic": {
+        "majorSeventh": {
+          "title": "Major 7th",
+          "why": "Velvety, like a love song."
+        },
+        "vi7": {
+          "title": "vi7",
+          "why": "Intimate, “eye to eye”."
+        },
+        "III7": {
+          "title": "III7 (V of vi)",
+          "why": "Pulls toward the vi: a bolero and ballad classic."
+        },
+        "minorSeventh": {
+          "title": "Minor 7th",
+          "why": "Velvety, like a love song."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "The relative major with a major 7th: intimate, “eye to eye”."
+        },
+        "V7": {
+          "title": "V7 (harmonic minor)",
+          "why": "Pulls back to the tonic: a bolero and tango classic."
+        }
+      },
+      "mysterious": {
+        "sus4": {
+          "title": "sus4",
+          "why": "Doesn't resolve: leaves a question hanging."
+        },
+        "aug": {
+          "title": "Augmented",
+          "why": "Strange, suspenseful."
+        },
+        "biii": {
+          "title": "Minor biii",
+          "why": "Out of its expected place: enigmatic."
+        },
+        "viiDim7": {
+          "title": "vii°7",
+          "why": "Symmetrical diminished: nobody knows where it's going."
+        }
+      },
+      "epic": {
+        "bVIIBorrowed": {
+          "title": "Borrowed bVII",
+          "why": "From Mixolydian/minor: rock, epic, “victory”."
+        },
+        "bVIBorrowed": {
+          "title": "Borrowed bVI",
+          "why": "Grand, film-score style. Great before bVII → I."
+        },
+        "bIIIBorrowed": {
+          "title": "Borrowed bIII",
+          "why": "Another borrowing from minor: grand, anthemic."
+        },
+        "bVII": {
+          "title": "bVII",
+          "why": "The VII of natural minor: rock, epic, “victory”."
+        },
+        "bVI": {
+          "title": "bVI",
+          "why": "Grand, film-score style. Great before bVII → i."
+        },
+        "picardy": {
+          "title": "Major I (Picardy)",
+          "why": "Swaps the minor tonic for the major: sounds like victory."
+        }
+      },
+      "heavy": {
+        "powerChord": {
+          "title": "Power chord",
+          "why": "Just root and 5th: direct, begging for distortion."
+        },
+        "bII5": {
+          "title": "bII5",
+          "why": "A half step up: metal."
+        },
+        "bIII5": {
+          "title": "bIII5",
+          "why": "Heavy rock riff."
+        }
+      },
+      "blues": {
+        "dominant": {
+          "title": "Dominant (7)",
+          "why": "In the blues every chord turns dominant."
+        },
+        "IV7": {
+          "title": "IV7",
+          "why": "The IV with a 7th: pure blues."
+        },
+        "hendrix": {
+          "title": "7(#9)",
+          "why": "The “Hendrix” chord: dirty and heavy."
+        },
+        "iv7": {
+          "title": "iv7",
+          "why": "The iv with a 7th: minor blues."
+        }
+      },
+      "jazz": {
+        "ninth": {
+          "title": "Add the 9th",
+          "why": "Jazz and soul color without changing the function."
+        },
+        "ii7": {
+          "title": "ii7 (setup)",
+          "why": "Trades the V's punch for the smoothness of the ii7: very jazz."
+        },
+        "thirteenth": {
+          "title": "Add the 13th",
+          "why": "Full of color, very sophisticated."
+        },
+        "iiHalfDim": {
+          "title": "iiø (setup)",
+          "why": "Sets up the V the way minor jazz does: iiø – V – i."
+        }
+      },
+      "bossa": {
+        "sixNine": {
+          "title": "6/9",
+          "why": "The bossa nova signature: soft and open."
+        },
+        "ninth": {
+          "title": "7(9)",
+          "why": "Samba and bossa swing."
+        },
+        "viiHalfDim": {
+          "title": "viiø (half-diminished)",
+          "why": "A typical bossa passing chord."
+        },
+        "minorSixth": {
+          "title": "m6",
+          "why": "Minor with a 6th: a soft, typical bossa color."
+        },
+        "minorNinth": {
+          "title": "m7(9)",
+          "why": "Samba and bossa swing."
+        },
+        "iiHalfDim": {
+          "title": "iiø (half-diminished)",
+          "why": "A typical bossa passing chord in a minor key."
+        }
+      },
+      "surprise": {
+        "tritoneSub": {
+          "title": "Tritone substitute",
+          "why": "Shares the guide tones with the original and resolves by a half step."
+        },
+        "chromaticMediant": {
+          "title": "Chromatic mediant",
+          "why": "Jumps a major 3rd: a sudden change of color without losing your footing."
+        },
+        "bIIIBorrowed": {
+          "title": "Borrowed bIII",
+          "why": "An unexpected turn, used a lot in pop and rock."
+        },
+        "neapolitan": {
+          "title": "bII (Neapolitan)",
+          "why": "An unexpected turn: the Neapolitan chord, a half step above the tonic."
+        }
+      }
+    }
+  },
+  "app": {
+    "toasts": {
+      "user": {
+        "updated": "Profile updated",
+        "updateError": "Couldn't update your profile. Try again.",
+        "permissionDenied": "Permission denied",
+        "galleryPermission": "Allow gallery access to choose a photo."
+      },
+      "analyses": {
+        "loadList": "Couldn't load the analyses. Try again later.",
+        "load": "Couldn't load the analysis. Try again later.",
+        "create": "Couldn't create the analysis. Try again later.",
+        "update": "Couldn't update the analysis. Try again later.",
+        "delete": "Couldn't delete the analysis. Try again later.",
+        "created": "Analysis created",
+        "updated": "Analysis updated",
+        "deleted": "Analysis deleted"
+      }
+    },
+    "instruments": {
+      "acoustic": "Acoustic",
+      "electric": "Electric",
+      "dist": "Distortion",
+      "piano": "Piano",
+      "synth": "Synth"
+    },
+    "select": {
+      "placeholder": "Select an option",
+      "search": "Search...",
+      "noResults": "No results found"
+    },
+    "player": {
+      "play": "Play",
+      "pause": "Pause"
+    },
+    "sortable": {
+      "dragHandle": "Drag to reorder"
+    },
+    "header": {
+      "back": "Back"
+    }
+  },
+  "playback": {
+    "stop": "Stop",
+    "preparing": "preparing…",
+    "bpm": "{{bpm}} BPM",
+    "tempoA11y": "Tempo: {{bpm}} BPM",
+    "loop": "Loop",
+    "tempoTitle": "Tempo",
+    "slower": "Slower",
+    "faster": "Faster",
+    "useSongBpm": "Use the song's BPM ({{bpm}})",
+    "chordLength": "EACH CHORD LASTS",
+    "length": {
+      "2": "½ bar",
+      "4": "1 bar",
+      "8": "2 bars"
+    },
+    "appliesNext": "Applies from the next ▶. The tempo here doesn't change the song's saved BPM.",
+    "playAll": "Play all",
+    "playSection": "Play {{name}}",
+    "pauseSection": "Stop {{name}}",
+    "playingSection": "playing",
+    "eighths": "eighth notes",
+    "playTab": "Play {{name}}",
+    "noChords": "There are no chords to play here.",
+    "wholeSong": "Whole song"
+  },
+  "chordShape": {
+    "shapesOf": "{{name}} SHAPES ({{i}}/{{n}})",
+    "card": {
+      "open": "open",
+      "fret": "fret {{n}}"
+    },
+    "cardLabel": "Shape {{i}} of {{n}}, {{pos}}",
+    "inSongBadge": "in song",
+    "useInSong": "Use this shape in this song",
+    "isSongShape": "✓ This song's shape",
+    "usesShape": "Right now “{{title}}” uses {{pos}}.",
+    "usesDefault": "Right now “{{title}}” uses the default shape.",
+    "sentencePos": {
+      "open": "the open shape",
+      "fret": "the shape at fret {{n}}"
+    },
+    "appearsEverywhere": " The chosen one shows up in the Sheet, in Chords, in the PDF and when you press ▶.",
+    "backToDefault": "Back to the default shape"
+  },
+  "lyricsTab": {
+    "editing": "editing lyrics",
+    "hint": "Sections and chords are kept: here you only edit the words.",
+    "placeholder": "Write the lyrics here…",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "Your changes to the lyrics won't be saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing"
   }
 }

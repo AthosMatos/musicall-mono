@@ -88,6 +88,7 @@ export function createSong(realm: Realm, patch: SongPatch & { title: string }): 
       coverMediaId: patch.coverMediaId ?? null,
       isSingle: patch.isSingle ?? false,
       sheetCfg: patch.sheetCfg ?? null,
+      chordShapes: null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -523,6 +524,51 @@ export function saveSheet(realm: Realm, songId: string, content: string): void {
       isPrimary: true,
       createdAt: new Date(),
     });
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* chord shapes (the voicing each chord uses in this song)                     */
+/* -------------------------------------------------------------------------- */
+
+/** Parses `Song.chordShapes`; anything malformed reads as "no choices". */
+export function parseChordShapes(json: string | null | undefined): Record<string, string> {
+  if (!json) return {};
+  try {
+    const value: unknown = JSON.parse(json);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const out: Record<string, string> = {};
+    for (const [name, frets] of Object.entries(value)) {
+      if (typeof frets === "string" && frets) out[name] = frets;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The song's chosen voicings: chord name → frets ("x35553"). */
+export function getSongChordShapes(song: { chordShapes: string | null } | null | undefined): Record<string, string> {
+  return parseChordShapes(song?.chordShapes);
+}
+
+/**
+ * Chooses the voicing `chordName` uses in this song (`frets` as written by
+ * `fretsToString`), or goes back to the default shape with `null`. Keys stay
+ * sorted and an empty map is stored as null.
+ */
+export function setSongChordShape(realm: Realm, songId: string, chordName: string, frets: string | null): void {
+  const song = realm.objectForPrimaryKey(Song, songId);
+  if (!song) return;
+  const shapes = getSongChordShapes(song);
+  if (frets) shapes[chordName] = frets;
+  else delete shapes[chordName];
+  const names = Object.keys(shapes).sort();
+  const next = names.length ? JSON.stringify(Object.fromEntries(names.map((n) => [n, shapes[n]]))) : null;
+  if (next === song.chordShapes) return;
+  realm.write(() => {
+    song.chordShapes = next;
+    song.updatedAt = new Date();
   });
 }
 

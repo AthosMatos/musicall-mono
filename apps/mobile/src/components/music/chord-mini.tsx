@@ -4,6 +4,7 @@
  * bar; chords up the neck show their starting fret (e.g. "5ª") on the left.
  */
 import { colors, fonts } from "@/theme";
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 export interface MiniShape {
@@ -25,6 +26,7 @@ export function ChordMini({
   dot?: number;
   color?: string;
 }) {
+  const { t } = useTranslation();
   const fretted = shape.frets.filter((f) => f > 0);
   const max = fretted.length ? Math.max(...fretted) : 0;
   const base = shape.baseFret ?? (max > 4 ? (shape.barre?.fret ?? Math.min(...fretted)) : 1);
@@ -35,7 +37,7 @@ export function ChordMini({
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
       {base > 1 && (
-        <Text style={{ fontFamily: fonts.mono, fontSize: 8, color: colors.meta }}>{base}ª</Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 8, color: colors.meta }}>{t("chordTools.mini.baseFret", { n: base })}</Text>
       )}
       <View
         style={{

@@ -12,6 +12,7 @@ import { spell } from "@/music/notes";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
@@ -31,6 +32,7 @@ export function ChordPicker({
   onFindOnNeck,
   onOpenLibrary,
   initialMode,
+  shapeFor,
 }: {
   visible: boolean;
   title: string;
@@ -43,7 +45,14 @@ export function ChordPicker({
   onClose: () => void;
   onFindOnNeck?: () => void;
   onOpenLibrary?: () => void;
+  /**
+   * The voicing to draw for a chord — pass `useSongShapes(songId).shapeFor`
+   * so the minis (and the press-and-hold preview) show the song's chosen
+   * shapes. Defaults to the library's first voicing.
+   */
+  shapeFor?: (name: string) => LibraryChord | null;
 }) {
+  const { t } = useTranslation();
   const lib = useChordLibrary();
   const [query, setQuery] = useState("");
   // Rise above the keyboard and get shorter, so the filter field and the first
@@ -76,19 +85,27 @@ export function ChordPicker({
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const match = (name: string) => !q || name.toLowerCase().startsWith(q);
+    // Items keep the song's spelling even when the voicing was filed under an enharmonic name.
+    const shapeOf = (name: string): LibraryChord | null => {
+      const shape = shapeFor ? shapeFor(name) : lib.byName(name);
+      return shape && shape.name !== name ? { ...shape, name } : shape;
+    };
     if (mode === "song") {
       return songChords
         .filter(match)
-        .map((name) => lib.byName(name) ?? ({ name, frets: [-1, -1, -1, -1, -1, -1], baseFret: 1, builtIn: false } as LibraryChord));
+        .map((name) => shapeOf(name) ?? ({ name, frets: [-1, -1, -1, -1, -1, -1], baseFret: 1, builtIn: false } as LibraryChord));
     }
     const seen = new Set<string>();
-    return lib.all.filter((c) => match(c.name) && !seen.has(c.name) && seen.add(c.name)).slice(0, 60);
-  }, [mode, query, songChords, lib]);
+    return lib.all
+      .filter((c) => match(c.name) && !seen.has(c.name) && seen.add(c.name))
+      .slice(0, 60)
+      .map((c) => (shapeFor ? (shapeOf(c.name) ?? c) : c));
+  }, [mode, query, songChords, lib, shapeFor]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={keyboard.onWindowLayout} />
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(10,8,5,0.55)" }} accessibilityLabel="Fechar" />
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(10,8,5,0.55)" }} accessibilityLabel={t("chordTools.picker.close")} />
       <Animated.View
         entering={sheetIn}
         style={[{
@@ -110,7 +127,7 @@ export function ChordPicker({
         <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderDrag }} />
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.ink }} numberOfLines={1}>{title}</Text>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fechar">
+          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t("chordTools.picker.close")}>
             <Ionicons name="close" size={20} color={colors.meta} />
           </Pressable>
         </View>
@@ -119,7 +136,7 @@ export function ChordPicker({
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Filtrar…"
+            placeholder={t("chordTools.picker.filter")}
             placeholderTextColor={colors.faint}
             autoCapitalize="characters"
             autoCorrect={false}
@@ -129,22 +146,22 @@ export function ChordPicker({
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta, lineHeight: 15 }}>
-            {mode === "song" ? `Acordes da música (${songChords.length})` : "Todos os acordes · + entra na música"}
-            {"\n"}toque escolhe · segure mostra
+            {mode === "song" ? t("chordTools.picker.songChords", { count: songChords.length }) : t("chordTools.picker.allChordsHeader")}
+            {"\n"}{t("chordTools.picker.tapHold")}
           </Text>
           <Pressable
             onPress={() => setMode((m) => (m === "song" ? "all" : "song"))}
             style={{ height: 32, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: "#4a3b22", justifyContent: "center" }}
           >
             <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: "#f2c06c" }}>
-              {mode === "song" ? "Todos os acordes ▸" : "◂ Só da música"}
+              {mode === "song" ? t("chordTools.picker.toggleAll") : t("chordTools.picker.toggleSong")}
             </Text>
           </Pressable>
         </View>
         <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {items.length === 0 && (
             <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.meta, paddingVertical: 10 }}>
-              {mode === "song" ? "Nenhum acorde na música ainda. Toque em “Todos os acordes”." : "Nenhum acorde com esse nome."}
+              {mode === "song" ? t("chordTools.picker.emptySong") : t("chordTools.picker.emptyAll")}
             </Text>
           )}
           {items.map((c) => {
@@ -156,8 +173,8 @@ export function ChordPicker({
                 onLongPress={() => setPeek(c)}
                 onPressOut={() => setPeek(null)}
                 delayLongPress={320}
-                accessibilityLabel={`Acorde ${c.name}`}
-                accessibilityHint="Toque para escolher, segure para ver o acorde"
+                accessibilityLabel={t("chordTools.picker.chordLabel", { name: c.name })}
+                accessibilityHint={t("chordTools.picker.chordHint")}
                 style={{
                   width: "31.5%",
                   height: 52,
@@ -185,12 +202,12 @@ export function ChordPicker({
           <View style={{ flexDirection: "row", gap: 8 }}>
             {onFindOnNeck && (
               <Pressable onPress={onFindOnNeck} style={{ flex: 1, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>Não sei o nome: achar no braço</Text>
+                <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{t("chordTools.picker.dontKnow")}</Text>
               </Pressable>
             )}
             {onOpenLibrary && (
               <Pressable onPress={onOpenLibrary} style={{ width: 110, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>Biblioteca</Text>
+                <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{t("chordTools.picker.library")}</Text>
               </Pressable>
             )}
           </View>
@@ -203,6 +220,7 @@ export function ChordPicker({
 
 /** Floating preview of a chord: big diagram with sounding notes. */
 export function ChordPeek({ chord, capo = 0 }: { chord: LibraryChord; capo?: number }) {
+  const { t } = useTranslation();
   const parsed = parseChord(chord.name);
   const root = parsed?.root ?? -1;
   const fretted = chord.frets.filter((f) => f > 0);
@@ -240,7 +258,7 @@ export function ChordPeek({ chord, capo = 0 }: { chord: LibraryChord; capo?: num
       <Animated.View entering={FadeIn.duration(120)} style={{ flexDirection: "row", alignItems: "baseline", gap: 10, paddingBottom: 10 }}>
         <Text style={{ fontFamily: fonts.uiBold, fontSize: 30, color: colors.ink }}>{chord.name}</Text>
         <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: "#f2c06c" }}>
-          {sounds ? `com capo ${capo}ª soa ${sounds}` : capo ? "" : "sem capo"}
+          {sounds ? t("chordTools.picker.peekCapo", { capo, sounds }) : capo ? "" : t("chordTools.picker.peekNoCapo")}
         </Text>
       </Animated.View>
       <Fretboard
@@ -257,12 +275,12 @@ export function ChordPeek({ chord, capo = 0 }: { chord: LibraryChord; capo?: num
       />
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 8 }}>
         <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta }}>
-          {start > 1 ? `a partir da ${start}ª casa` : "posição aberta"}
+          {start > 1 ? t("chordTools.picker.peekFrom", { n: start }) : t("chordTools.picker.peekOpen")}
         </Text>
         <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: "#f2c06c" }}>{notes.join(" · ")}</Text>
       </View>
       <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta, textAlign: "center", paddingTop: 8 }}>
-        Solte para fechar · toque rápido para escolher
+        {t("chordTools.picker.peekRelease")}
       </Text>
     </Animated.View>
   );

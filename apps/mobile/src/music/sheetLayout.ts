@@ -262,7 +262,8 @@ const BOX_LEAD = 1.2;
 const MIN_SIZE = 6;
 const MAX_SIZE = 120;
 const MAX_SHEETS = 12;
-const TUNING_KEY = 'Afinação: ';
+/** Default word before the tuning value in the head box (PT-BR); see SheetHead.tuningKey. */
+const TUNING_KEY = 'Afinação';
 
 interface M {
 	/** Lyric size (pt) and its em (mm). */
@@ -408,6 +409,8 @@ interface Ctx {
 	/** Source lines that can wrap (lyric and progression lines). */
 	lines: number;
 	group: number;
+	/** Section header text. */
+	labelOf: (sec: Section) => string;
 }
 
 // Lyric lines
@@ -656,7 +659,7 @@ function noteRows(text: string, ctx: Ctx): Row[] | null {
 
 function headerRows(sec: Section, look: SectionLook, ctx: Ctx): Row[] | null {
 	const { m, cwc } = ctx;
-	const text = sec.label ?? sectionTypeLabel(sec.type);
+	const text = ctx.labelOf(sec);
 	const style = look.label;
 	const textW = textWidth(BOLD, m.ls, text);
 	const inset = style === 'doubleBox' ? Math.min(0.8, m.els * 0.2) : 0;
@@ -841,7 +844,7 @@ function wrapText(text: string, font: FontName, size: number, maxW: number): str
 	return lines;
 }
 
-function headPlan(title: string, tuning: string, m: M, W: number, margin: number): HeadPlan | null {
+function headPlan(title: string, tuning: string, tuningKey: string, m: M, W: number, margin: number): HeadPlan | null {
 	const full = W - 2 * margin;
 	const lines = title ? wrapText(title, BOLD, m.ts, full) : [];
 	const ets = em(m.ts);
@@ -850,7 +853,8 @@ function headPlan(title: string, tuning: string, m: M, W: number, margin: number
 	if (tuning) {
 		const tz = m.tz;
 		const ez = em(tz);
-		const keyW = textWidth(REG, tz, TUNING_KEY);
+		const keyText = `${tuningKey}: `;
+		const keyW = textWidth(REG, tz, keyText);
 		const valW = textWidth(BOLD, tz, tuning);
 		const padX = ez * 0.5;
 		const bw = keyW + valW + 2 * padX;
@@ -871,7 +875,7 @@ function headPlan(title: string, tuning: string, m: M, W: number, margin: number
 			h += ez * 1.7 + 3;
 		}
 		const top = cy - bh / 2;
-		tun = { kind: 'tuning', page: 0, col: -1, x, top, w: bw, h: bh, baseline: cy + ez * CAP_MID, size: tz, key: TUNING_KEY.trim(), keyX: x + padX, value: tuning, valueX: x + padX + keyW };
+		tun = { kind: 'tuning', page: 0, col: -1, x, top, w: bw, h: bh, baseline: cy + ez * CAP_MID, size: tz, key: keyText.trim(), keyX: x + padX, value: tuning, valueX: x + padX + keyW };
 	}
 	if (lines.length || tun) h += 3;
 	const tuningItem = tun;
@@ -984,7 +988,13 @@ export interface SheetHead {
 	title?: string;
 	/** Tuning/capo text shown after "Afinação: "; the box is omitted when empty. */
 	tuningLabel?: string;
+	/** Word before the tuning value (a colon is added). Default "Afinação". */
+	tuningKey?: string;
+	/** A section's header text. Default: its label as written, else the PT-BR type name. */
+	labelOf?: (sec: Section) => string;
 }
+
+const defaultLabelOf = (sec: Section): string => sec.label ?? sectionTypeLabel(sec.type);
 
 function cleanHead(s: string | undefined): string {
 	return (s ?? '').replace(/\s+/g, ' ').trim();
@@ -995,12 +1005,12 @@ function plan(sheet: Sheet, W: number, H: number, margin: number, cols: number, 
 	const cw = (W - 2 * margin - COL_GAP * (cols - 1)) / cols;
 	const cwc = cw - m.bw;
 	if (cwc <= 0) return null;
-	const hp = headPlan(cleanHead(head.title), cleanHead(head.tuningLabel), m, W, margin);
+	const hp = headPlan(cleanHead(head.title), cleanHead(head.tuningLabel), cleanHead(head.tuningKey) || TUNING_KEY, m, W, margin);
 	if (!hp) return null;
 	const top1 = margin + hp.h;
 	const bottom = H - margin;
 	if (top1 >= bottom) return null;
-	const ctx: Ctx = { m, cwc, wraps: 0, lines: 0, group: 0 };
+	const ctx: Ctx = { m, cwc, wraps: 0, lines: 0, group: 0, labelOf: head.labelOf ?? defaultLabelOf };
 	const secs: (SecPlan | null)[] = [];
 	for (const sec of sheet.sections) {
 		const sp = sectionPlan(sec, ctx);
@@ -1086,8 +1096,25 @@ export function sheetScore(size: number, wraps: number, lines: number, splits: n
 	return size * (1 - Math.min(0.6, (wraps / Math.max(1, lines)) * 1.2)) * Math.max(0, 1 - splits * 0.03);
 }
 
+/** Why a solved sheet is not ideal; `SolveOptions.warningText` words it. */
+export type SheetWarning = { kind: 'noFit' } | { kind: 'sheets'; sheets: number } | { kind: 'smallFont' };
+
+/** Default (PT-BR) warning text. */
+export function sheetWarningText(w: SheetWarning): string {
+	switch (w.kind) {
+		case 'noFit':
+			return 'não coube';
+		case 'sheets':
+			return `precisou de ${w.sheets} folhas`;
+		case 'smallFont':
+			return 'fonte pequena para o palco';
+	}
+}
+
 export interface SolveOptions extends SheetHead {
 	cfg?: Partial<SheetCfg> | null;
+	/** Text for each warning. Default: sheetWarningText (PT-BR). */
+	warningText?: (w: SheetWarning) => string;
 }
 
 export interface SheetResult {
@@ -1102,7 +1129,7 @@ export interface SheetResult {
 	size: number;
 	margin: number;
 	title: string;
-	/** PT-BR: "fonte pequena para o palco", "não coube", "precisou de N folhas". */
+	/** Worded by `SolveOptions.warningText`; by default PT-BR: "fonte pequena para o palco", "não coube", "precisou de N folhas". */
 	warnings: string[];
 	wraps: number;
 	splits: number;
@@ -1121,7 +1148,8 @@ export interface SheetResult {
  */
 export function solveSheet(sheet: Sheet, opts: SolveOptions = {}): SheetResult {
 	const cfg = normalizeSheetCfg(opts.cfg);
-	const head: SheetHead = { title: cleanHead(opts.title), tuningLabel: cleanHead(opts.tuningLabel) };
+	const head: SheetHead = { title: cleanHead(opts.title), tuningLabel: cleanHead(opts.tuningLabel), tuningKey: opts.tuningKey, labelOf: opts.labelOf };
+	const warningText = opts.warningText ?? sheetWarningText;
 	const paper = PAPER_MM[cfg.paper];
 	const oris: Orientation[] = cfg.ori === 'auto' ? ['portrait', 'landscape'] : [cfg.ori];
 	const colsList: number[] = cfg.cols ? [cfg.cols] : [1, 2, 3, 4];
@@ -1185,7 +1213,7 @@ export function solveSheet(sheet: Sheet, opts: SolveOptions = {}): SheetResult {
 			size: cfg.size ?? MIN_SIZE,
 			margin: cfg.margin,
 			title: head.title ?? '',
-			warnings: ['não coube'],
+			warnings: [warningText({ kind: 'noFit' })],
 			wraps: 0,
 			splits: 0,
 			score: 0,
@@ -1193,8 +1221,8 @@ export function solveSheet(sheet: Sheet, opts: SolveOptions = {}): SheetResult {
 		};
 	}
 	const { p, o } = chosen;
-	if (p.pagesUsed > cfg.pages) warnings.push(`precisou de ${p.pagesUsed} folhas`);
-	if (p.size < 16) warnings.push('fonte pequena para o palco');
+	if (p.pagesUsed > cfg.pages) warnings.push(warningText({ kind: 'sheets', sheets: p.pagesUsed }));
+	if (p.size < 16) warnings.push(warningText({ kind: 'smallFont' }));
 	return {
 		items: materialize(p),
 		pages: p.pagesUsed,

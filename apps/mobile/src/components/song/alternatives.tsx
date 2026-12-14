@@ -14,6 +14,7 @@ import {
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { popIn } from "@/theme/motion";
@@ -39,6 +40,7 @@ export function AlternativeModal({
   visible: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const realm = useRealm();
   const [label, setLabel] = useState("");
   const [text, setText] = useState("");
@@ -67,7 +69,7 @@ export function AlternativeModal({
     <AppModal visible={visible} onClose={onClose}>
       <View style={{ gap: 14 }}>
         <View>
-          <Text style={label12}>{editing ? "EDITAR ALTERNATIVA" : "ALTERNATIVA PARA"}</Text>
+          <Text style={label12}>{editing ? t("sheet.alt.editTitle") : t("sheet.alt.forTitle")}</Text>
           <Text style={{ marginTop: 6, fontFamily: fonts.ui, fontSize: 16, color: colors.lyric }}>
             {anchor?.before ? `${anchor.before} ` : ""}
             <Text style={{ fontFamily: fonts.uiSemiBold, color: colors.ink, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: colors.amber }}>
@@ -77,27 +79,27 @@ export function AlternativeModal({
         </View>
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>Rótulo curto</Text>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>{t("sheet.alt.shortLabel")}</Text>
             <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.ink3 }}>{label.length}/10</Text>
           </View>
           <TextInput
             value={label}
             onChangeText={(v) => setLabel(v.slice(0, 10))}
             maxLength={10}
-            placeholder="ex.: varanda"
+            placeholder={t("sheet.alt.labelPlaceholder")}
             placeholderTextColor={colors.faint}
             selectionColor={colors.accent}
             style={[inputStyle, { borderColor: colors.accent }]}
           />
         </View>
         <View style={{ gap: 6 }}>
-          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>Alternativa</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>{t("sheet.alt.text")}</Text>
           <TextInput
             value={text}
             onChangeText={setText}
             multiline
             autoFocus={!editing}
-            placeholder="outra forma de dizer este trecho"
+            placeholder={t("sheet.alt.textPlaceholder")}
             placeholderTextColor={colors.faint}
             selectionColor={colors.accent}
             style={[inputStyle, { height: 84, paddingTop: 10, textAlignVertical: "top" }]}
@@ -110,28 +112,28 @@ export function AlternativeModal({
           style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: favorite ? "#4a3b22" : colors.borderStrong, backgroundColor: favorite ? "rgba(207,155,63,0.1)" : "transparent" }}
         >
           <Ionicons name={favorite ? "star" : "star-outline"} size={18} color={favorite ? colors.amber : colors.meta} />
-          <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: favorite ? "#f2c06c" : colors.ink3 }}>Marcar como favorita</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: favorite ? "#f2c06c" : colors.ink3 }}>{t("sheet.alt.markFavorite")}</Text>
         </Pressable>
         <View style={{ flexDirection: "row", gap: 10 }}>
           {editing && (
             <Pressable
               onPress={() =>
-                Alert.alert("Excluir alternativa?", undefined, [
-                  { text: "Cancelar", style: "cancel" },
-                  { text: "Excluir", style: "destructive", onPress: () => (deleteAlternative(realm, editing.id), onClose()) },
+                Alert.alert(t("sheet.alt.deleteConfirm"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("common.delete"), style: "destructive", onPress: () => (deleteAlternative(realm, editing.id), onClose()) },
                 ])
               }
-              accessibilityLabel="Excluir alternativa"
+              accessibilityLabel={t("sheet.alt.delete")}
               style={{ width: 46, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
             >
               <Ionicons name="trash-outline" size={18} color={colors.highlight} />
             </Pressable>
           )}
           <Pressable onPress={onClose} style={[btn, { borderWidth: 1, borderColor: colors.borderStrong }]}>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>Cancelar</Text>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>{t("common.cancel")}</Text>
           </Pressable>
           <Pressable onPress={save} disabled={!text.trim()} style={[btn, { backgroundColor: colors.accent, opacity: text.trim() ? 1 : 0.5 }]}>
-            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>Salvar</Text>
+            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>{t("common.save")}</Text>
           </Pressable>
         </View>
       </View>
@@ -153,6 +155,7 @@ export function AlternativesPopover({
   onAdd: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const realm = useRealm();
   return (
     <Animated.View
@@ -173,8 +176,8 @@ export function AlternativesPopover({
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 4, paddingBottom: 8 }}>
-        <Text style={[label12, { flex: 1 }]} numberOfLines={1}>ORIGINAL · {original}</Text>
-        <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Fechar">
+        <Text style={[label12, { flex: 1 }]} numberOfLines={1}>{t("sheet.alt.original", { text: original })}</Text>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t("common.close")}>
           <Ionicons name="close" size={16} color={colors.meta} />
         </Pressable>
       </View>
@@ -189,7 +192,7 @@ export function AlternativesPopover({
           <Pressable
             onPress={() => toggleFavoriteAlternative(realm, alt.id)}
             accessibilityRole="button"
-            accessibilityLabel="Favorita"
+            accessibilityLabel={t("sheet.alt.favorite")}
             accessibilityState={{ selected: alt.isFavorite }}
             style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
           >
@@ -198,7 +201,7 @@ export function AlternativesPopover({
         </Animated.View>
       ))}
       <Pressable onPress={onAdd} style={{ height: 42, marginTop: 4, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDrag, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.ink3 }}>+ Nova alternativa</Text>
+        <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.ink3 }}>+ {t("sheet.alt.new")}</Text>
       </Pressable>
     </Animated.View>
   );

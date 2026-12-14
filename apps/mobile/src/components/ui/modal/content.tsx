@@ -7,6 +7,7 @@ import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { colors, fonts } from "@/theme";
 import { EASE_OUT, MOTION } from "@/theme/motion";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { Dimensions, type DimensionValue, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -33,6 +34,7 @@ export const AppModalContent = (props: AppModalProps) => {
 		style,
 		onScrollPercent,
 	} = props;
+	const { t } = useTranslation();
 	const insets = useSafeAreaInsets();
 	const containerBottom = useSharedValue<DimensionValue>("-100%");
 	// Inside a native Modal the keyboard would cover the sheet. It rises above
@@ -102,7 +104,7 @@ export const AppModalContent = (props: AppModalProps) => {
 							{title}
 						</Text>
 						{rightComponent}
-						<Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar">
+						<Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("common.close")}>
 							<Ionicons name="close" size={20} color={colors.meta} />
 						</Pressable>
 					</View>

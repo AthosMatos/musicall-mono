@@ -4,17 +4,22 @@
  * cache directory and played with expo-audio. Everything stays offline.
  */
 import { chordPcs, parseChord } from "@/music/chords";
-import { type Instrument, renderProgressionWav } from "@/music/synth";
+import { type Instrument, renderProgressionWav, type SynthChord } from "@/music/synth";
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Paths } from "expo-file-system";
+import { t } from "i18next";
 
-export const INSTRUMENTS: { id: Instrument; label: string }[] = [
-  { id: "acoustic", label: "Violão" },
-  { id: "electric", label: "Guitarra" },
-  { id: "dist", label: "Distorção" },
-  { id: "piano", label: "Piano" },
-  { id: "synth", label: "Synth" },
-];
+const instrumentOption = (id: Instrument) => ({
+  id,
+  // Resolved on read so it follows the current language.
+  get label() {
+    return t(`app.instruments.${id}`);
+  },
+});
+
+export const INSTRUMENTS: { id: Instrument; label: string }[] = (
+  ["acoustic", "electric", "dist", "piano", "synth"] as const
+).map(instrumentOption);
 
 let current: AudioPlayer | null = null;
 let counter = 0;
@@ -33,6 +38,12 @@ export async function stopPreview(): Promise<void> {
   }
 }
 
+/** Plays exact voicings (MIDI notes per chord, e.g. a shape on the neck) one after another. */
+export async function playVoicings(voicings: number[][], instrument: string): Promise<void> {
+  const chords = voicings.filter((m) => m.length).map((midi) => ({ root: 0, intervals: [], midi }));
+  if (chords.length) await playSynth(chords, instrument);
+}
+
 /** Plays chord names one after another (≈1.15 s each). Unknown names are skipped. */
 export async function playChords(names: string[], instrument: string): Promise<void> {
   const chords = names
@@ -46,7 +57,10 @@ export async function playChords(names: string[], instrument: string): Promise<v
     })
     .filter((c): c is { root: number; intervals: number[] } => c !== null);
   if (chords.length === 0) return;
+  await playSynth(chords, instrument);
+}
 
+async function playSynth(chords: SynthChord[], instrument: string): Promise<void> {
   await stopPreview();
   const bytes = renderProgressionWav(chords, { instrument: (instrument as Instrument) || "acoustic" });
   // A fresh name each time, so a cached player never serves an old preview.

@@ -7,9 +7,10 @@ import AppModal from "@/components/ui/modal";
 import { createPart, deletePart, SongPart, updatePart, useRealm } from "@/db";
 import { colors, fonts } from "@/theme";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-const SUGGESTIONS = ["Dist alt", "Dist apoio", "Violão", "Slide", "Teclado"];
+const SUGGESTIONS = ["distAlt", "distSupport", "acoustic", "slide", "keys"] as const;
 
 export function PartBar({
   songId,
@@ -22,6 +23,7 @@ export function PartBar({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const realm = useRealm();
   const [menuOpen, setMenuOpen] = useState(false);
   const [modal, setModal] = useState<null | "new" | "rename">(null);
@@ -29,7 +31,7 @@ export function PartBar({
   const selected = parts.find((p) => p.id === selectedId) ?? parts[0];
 
   function save() {
-    const value = name.trim() || "Nova parte";
+    const value = name.trim() || t("chordTools.parts.defaultName");
     if (modal === "rename" && selected) updatePart(realm, selected.id, { name: value });
     else onSelect(createPart(realm, songId, value).id);
     setModal(null);
@@ -39,13 +41,13 @@ export function PartBar({
     setMenuOpen(false);
     if (!selected) return;
     if (selected.isSheet) {
-      Alert.alert("Parte principal", "A parte ligada à Folha não pode ser excluída. Você pode renomeá-la.");
+      Alert.alert(t("chordTools.parts.mainTitle"), t("chordTools.parts.mainBody"));
       return;
     }
-    Alert.alert(`Excluir “${selected.name}”?`, "As tabs desta parte também serão excluídas.", [
-      { text: "Cancelar", style: "cancel" },
+    Alert.alert(t("chordTools.parts.deleteTitle", { name: selected.name }), t("chordTools.parts.deleteBody"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Excluir",
+        text: t("chordTools.parts.delete"),
         style: "destructive",
         onPress: () => {
           const fallback = parts.find((p) => p.id !== selected.id);
@@ -58,7 +60,7 @@ export function PartBar({
   return (
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: "center", paddingHorizontal: 16 }}>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 10, color: colors.meta, letterSpacing: 1, paddingRight: 2 }}>PARTE</Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 10, color: colors.meta, letterSpacing: 1, paddingRight: 2 }}>{t("chordTools.parts.barTitle")}</Text>
         {parts.map((p) => {
           const on = p.id === selected?.id;
           return (
@@ -91,7 +93,7 @@ export function PartBar({
             setName("");
             setModal("new");
           }}
-          accessibilityLabel="Nova parte"
+          accessibilityLabel={t("chordTools.parts.new")}
           style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDrag, alignItems: "center", justifyContent: "center" }}
         >
           <Text style={{ color: colors.ink3, fontSize: 16 }}>+</Text>
@@ -108,47 +110,50 @@ export function PartBar({
             }}
             style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
           >
-            <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.ink }}>Renomear “{selected.name}”</Text>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.ink }}>{t("chordTools.parts.rename", { name: selected.name })}</Text>
           </Pressable>
           {!selected.isSheet && (
             <Pressable
               onPress={remove}
               style={{ width: 110, height: 40, borderRadius: 10, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
             >
-              <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.highlight }}>Excluir</Text>
+              <Text style={{ fontFamily: fonts.ui, fontSize: 14, color: colors.highlight }}>{t("chordTools.parts.delete")}</Text>
             </Pressable>
           )}
         </View>
       )}
 
-      <AppModal visible={modal !== null} onClose={() => setModal(null)} title={modal === "rename" ? "Renomear parte" : "Nova parte"}>
+      <AppModal visible={modal !== null} onClose={() => setModal(null)} title={modal === "rename" ? t("chordTools.parts.renameTitle") : t("chordTools.parts.new")}>
         <View style={{ gap: 12 }}>
           <TextInput
             value={name}
             onChangeText={setName}
             maxLength={16}
             autoFocus
-            placeholder="ex.: Dist alt"
+            placeholder={t("chordTools.parts.placeholder")}
             placeholderTextColor={colors.faint}
             selectionColor={colors.accent}
             style={{ height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, color: colors.ink, fontFamily: fonts.ui, fontSize: 15 }}
           />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {SUGGESTIONS.map((s) => (
-              <Pressable key={s} onPress={() => setName(s)} style={{ height: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: "center" }}>
+            {SUGGESTIONS.map((id) => {
+              const s = t(`chordTools.parts.suggestion.${id}`);
+              return (
+              <Pressable key={id} onPress={() => setName(s)} style={{ height: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: "center" }}>
                 <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{s}</Text>
               </Pressable>
-            ))}
+              );
+            })}
           </View>
           <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>
-            Cada parte guarda o próprio capo, afinação, acordes, progressões e tabs.
+            {t("chordTools.parts.explainer")}
           </Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Pressable onPress={() => setModal(null)} style={{ flex: 1, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>Cancelar</Text>
+              <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>{t("common.cancel")}</Text>
             </Pressable>
             <Pressable onPress={save} style={{ flex: 1, height: 46, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>{modal === "rename" ? "Salvar" : "Criar"}</Text>
+              <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>{modal === "rename" ? t("common.save") : t("chordTools.parts.create")}</Text>
             </Pressable>
           </View>
         </View>
@@ -167,6 +172,7 @@ export function CapoPicker({
   written?: number;
   onChange: (fret: number) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 3 }}>
       {Array.from({ length: 11 }, (_, k) => {
@@ -177,7 +183,7 @@ export function CapoPicker({
             onPress={() => onChange(k)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={k === 0 ? "Sem capo" : `Capo na casa ${k}`}
+            accessibilityLabel={k === 0 ? t("chordTools.capo.none") : t("chordTools.capo.atFret", { n: k })}
             style={{
               flex: 1,
               height: 34,

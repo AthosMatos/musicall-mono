@@ -1,0 +1,50 @@
+import { parseSheet, serializeSheet } from "../markup";
+import { canMoveChordRight, insertSection, moveChordToLineEnd, setLineEndChord } from "../sheet-edits";
+import { done, eq, ok, test } from "./harness";
+
+const SONG = "[Verso]\n[[Am]]A cidade apaga [[C]]devagar\ne eu fico\n\n[Refrão]\n[[F]]Céu de agosto";
+
+test("insert a section between two", () => {
+  const out = serializeSheet(insertSection(parseSheet(SONG), 1, "bridge", "Ponte", ["nova linha aqui"]));
+  ok(out.includes("[Ponte]\nnova linha aqui"), out);
+  ok(out.indexOf("[Ponte]") < out.indexOf("[Refrão]"), "before the chorus");
+  ok(out.indexOf("[Ponte]") > out.indexOf("e eu fico"), "after the verse");
+});
+
+test("insert at the very start and the very end", () => {
+  const start = serializeSheet(insertSection(parseSheet(SONG), 0, "intro", "Intro"));
+  ok(start.startsWith("[Intro]"), start);
+  const end = serializeSheet(insertSection(parseSheet(SONG), 2, "outro", "Final", ["fim"]));
+  ok(end.trimEnd().endsWith("[Final]\nfim"), end);
+});
+
+test("a headerless block after the insert point keeps its own section", () => {
+  const sheet = insertSection(parseSheet("primeira linha\nsegunda linha"), 0, "intro", "Intro", ["oi"]);
+  const again = parseSheet(serializeSheet(sheet));
+  eq(again.sections.length, 2, "two sections after re-parse");
+  eq(again.sections[0].label, "Intro");
+});
+
+test("move a chord after the last word, and it survives a re-parse", () => {
+  const sheet = parseSheet(SONG);
+  const moved = moveChordToLineEnd(sheet, { section: 0, line: 0, word: 3, at: 0 });
+  const text = serializeSheet(moved);
+  ok(text.includes("A cidade apaga devagar [[C]]") || /devagar\s*\[\[C\]\]/.test(text), text);
+  const line = parseSheet(text).sections[0].lines[0];
+  ok(line.kind === "lyric" && line.words[line.words.length - 1].text === "" && line.words[line.words.length - 1].chords[0].chord === "C", "chord-only word at the end");
+  ok(!canMoveChordRight(parseSheet(text), { section: 0, line: 0, word: line.kind === "lyric" ? line.words.length - 1 : 0 }), "can't move further right");
+});
+
+test("put a new chord at the end of a line", () => {
+  const text = serializeSheet(setLineEndChord(parseSheet(SONG), { section: 0, line: 1 }, "G"));
+  ok(/e eu fico\s*\[\[G\]\]/.test(text), text);
+  const twice = serializeSheet(setLineEndChord(parseSheet(text), { section: 0, line: 1 }, "D"));
+  ok(/fico\s*\[\[D\]\]/.test(twice) && !twice.includes("[[G]]"), twice);
+});
+
+test("untouched sections stay byte-identical", () => {
+  const out = serializeSheet(setLineEndChord(parseSheet(SONG), { section: 0, line: 1 }, "G"));
+  ok(out.endsWith("[Refrão]\n[[F]]Céu de agosto"), out);
+});
+
+done("sheet-edits");

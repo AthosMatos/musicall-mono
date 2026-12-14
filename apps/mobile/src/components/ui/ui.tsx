@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useTranslation } from "react-i18next";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRef, useState } from "react";
 import {
@@ -192,10 +193,11 @@ export function PlayButton({
   onPress: () => void;
   size?: number;
 }) {
+  const { t } = useTranslation();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityLabel={isPlaying ? "Pausar" : "Tocar"}
+      accessibilityLabel={isPlaying ? t("app.player.pause") : t("app.player.play")}
       style={{
         width: size,
         height: size,

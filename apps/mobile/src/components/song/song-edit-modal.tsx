@@ -51,31 +51,31 @@ export function SongEditModal({ song, visible, onClose }: { song: Song; visible:
   const albumCover = owner ? coverOf({ ...song, isSingle: false } as Song) : null;
 
   return (
-    <AppModal visible={visible} onClose={onClose} title="Editar música">
+    <AppModal visible={visible} onClose={onClose} title={t("sheet.songEdit.heading")}>
       <View style={{ gap: 12 }}>
-        <Field label="Título">
+        <Field label={t("sheet.songEdit.title")}>
           <TextInput value={title} onChangeText={setTitle} style={input} selectionColor={colors.accent} />
         </Field>
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Field label="Tom" style={{ flex: 1 }}>
+          <Field label={t("sheet.songEdit.key")} style={{ flex: 1 }}>
             <TextInput value={key} onChangeText={setKey} autoCapitalize="none" placeholder="Am" placeholderTextColor={colors.faint} style={input} selectionColor={colors.accent} />
           </Field>
           <Field label="BPM" style={{ flex: 1 }}>
             <TextInput value={bpm} onChangeText={setBpm} keyboardType="number-pad" placeholder="92" placeholderTextColor={colors.faint} style={input} selectionColor={colors.accent} />
           </Field>
         </View>
-        <Field label="Status">
+        <Field label={t("sheet.songEdit.status")}>
           <Segmented
             options={STATUSES.map((s) => ({ id: s, label: songStatusLabel(s, t) }))}
             value={status}
             onChange={(v) => setStatus(v as SongStatus)}
           />
         </Field>
-        <Field label="Tipo">
+        <Field label={t("sheet.songEdit.type")}>
           <Segmented
             options={[
-              { id: "track", label: "Faixa de álbum" },
-              { id: "single", label: "Single" },
+              { id: "track", label: t("sheet.songEdit.typeTrack") },
+              { id: "single", label: t("sheet.songEdit.typeSingle") },
             ]}
             value={single ? "single" : "track"}
             onChange={(v) => setSingle(v === "single")}
@@ -93,14 +93,14 @@ export function SongEditModal({ song, visible, onClose }: { song: Song; visible:
           )}
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: fonts.uiMedium, fontSize: 15, color: colors.ink }}>
-              {single ? "Capa própria" : "Capa do álbum"}
+              {single ? t("sheet.songEdit.ownCover") : t("sheet.songEdit.albumCover")}
             </Text>
             <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta, marginTop: 2 }}>
               {single
-                ? "A aba Imagens aparece nesta música."
+                ? t("sheet.songEdit.singleHint")
                 : owner
-                  ? `Usa a capa de “${owner.title}”. Sem aba Imagens.`
-                  : "Ainda não está em um álbum: mostra o degradê padrão."}
+                  ? t("sheet.songEdit.albumHint", { album: owner.title })
+                  : t("sheet.songEdit.noAlbumHint")}
             </Text>
           </View>
         </View>
@@ -109,7 +109,7 @@ export function SongEditModal({ song, visible, onClose }: { song: Song; visible:
             <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>{t("common.cancel")}</Text>
           </Pressable>
           <Pressable onPress={save} style={[button, { backgroundColor: colors.accent }]}>
-            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>Salvar</Text>
+            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>{t("common.save")}</Text>
           </Pressable>
         </View>
       </View>

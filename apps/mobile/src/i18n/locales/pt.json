@@ -195,5 +195,1188 @@
     "album": "álbum",
     "single": "single",
     "albumShort": "EP"
+  },
+  "sectionType": {
+    "intro": "Intro",
+    "pre": "Pré-refrão",
+    "chorus": "Refrão",
+    "verse": "Verso",
+    "bridge": "Ponte",
+    "solo": "Solo",
+    "outro": "Final",
+    "other": "Seção"
+  },
+  "sheet": {
+    "view": {
+      "emptyLyrics": "Ainda não há letra.",
+      "writeLyrics": "escrever ou colar a letra",
+      "hint": "Segure numa palavra, acorde ou nome de seção para editar.",
+      "editAsText": "editar como texto (colar letra inteira)"
+    },
+    "toolbar": {
+      "chords": "Acordes"
+    },
+    "map": {
+      "goTo": "Ir para {{name}}"
+    },
+    "section": {
+      "synced": "sincronizada com a Cifra",
+      "xray": "Raio-X",
+      "xrayOf": "Raio-X de {{name}}"
+    },
+    "selection": {
+      "hint": "Arraste as alças para ajustar o trecho",
+      "alternative": "Alternativa"
+    },
+    "autoScroll": {
+      "title": "Rolagem automática",
+      "pause": "Pausar rolagem",
+      "followsBpm": "segue {{bpm}} BPM"
+    },
+    "toast": {
+      "undo": "Desfazer",
+      "chordAddedToSong": "{{chord}} entrou nos acordes da música e na progressão",
+      "chordSet": "Acorde {{chord}} em “{{word}}”",
+      "chordRemoved": "Acorde {{chord}} removido",
+      "chordMovedForward": "{{chord}} movido uma palavra para a frente",
+      "chordMovedBack": "{{chord}} movido uma palavra para trás",
+      "repeatAdded": "Seção marcada para repetir ×2",
+      "repeatRemoved": "Repetição removida",
+      "sectionTypeChanged": "Seção agora é {{type}}",
+      "noteAdded": "Nota adicionada",
+      "newSection": "Nova seção: {{type}}",
+      "chordAtLineEnd": "{{chord}} agora fica no fim da linha",
+      "sectionAdded": "Nova seção: {{type}}"
+    },
+    "menu": {
+      "chord": "Acorde",
+      "changeChord": "Trocar acorde",
+      "alternative": "Alternativa",
+      "note": "Nota",
+      "newSection": "Nova seção",
+      "repeat": "Repetir ×2",
+      "noRepeat": "Sem repetir",
+      "chordTitle": "Acorde {{chord}}",
+      "change": "Trocar",
+      "seeNotes": "Ver notas",
+      "moveLeft": "Mover ←",
+      "moveRight": "Mover →",
+      "remove": "Remover",
+      "sectionType": "Tipo da seção",
+      "chordAtEnd": "Acorde no fim"
+    },
+    "picker": {
+      "title": "Acorde sobre “{{word}}”",
+      "endTitle": "Acorde no fim da linha"
+    },
+    "note": {
+      "title": "Nota em “{{word}}”",
+      "placeholder": "ex.: mais suave, pausa, dedilhado"
+    },
+    "newSection": {
+      "title": "Nova seção a partir desta linha"
+    },
+    "alt": {
+      "editTitle": "EDITAR ALTERNATIVA",
+      "forTitle": "ALTERNATIVA PARA",
+      "shortLabel": "Rótulo curto",
+      "labelPlaceholder": "ex.: varanda",
+      "text": "Alternativa",
+      "textPlaceholder": "outra forma de dizer este trecho",
+      "markFavorite": "Marcar como favorita",
+      "favorite": "Favorita",
+      "delete": "Excluir alternativa",
+      "deleteConfirm": "Excluir alternativa?",
+      "original": "ORIGINAL · {{text}}",
+      "new": "Nova alternativa"
+    },
+    "paper": {
+      "empty": "Escreva a letra para ver a folha.",
+      "calculating": "calculando…",
+      "settings": "Ajustes",
+      "generating": "Gerando…",
+      "pdfError": "Não foi possível gerar o PDF.",
+      "fileFallback": "musica",
+      "a4": "A4",
+      "letter": "Carta",
+      "portrait": "Retrato",
+      "landscape": "Paisagem",
+      "portraitInfo": "retrato",
+      "landscapeInfo": "paisagem",
+      "cols": "{{n}} col",
+      "sheets_one": "{{count}} folha",
+      "sheets_other": "{{count}} folhas",
+      "settingsTitle": "Ajustes da folha",
+      "paperLabel": "Papel",
+      "orientation": "Orientação",
+      "columns": "Colunas",
+      "sheetsLabel": "Folhas",
+      "margin": "Margem",
+      "font": "Fonte",
+      "autoOption": "Auto",
+      "auto": "auto",
+      "decrease": "Diminuir {{label}}",
+      "increase": "Aumentar {{label}}",
+      "settingsHint": "Cada música guarda os próprios ajustes. Abaixo de 16 pt a folha avisa que a fonte está pequena para o palco.",
+      "tuningKey": "Afinação",
+      "warning": {
+        "noFit": "não coube",
+        "sheets_one": "precisou de {{count}} folha",
+        "sheets_other": "precisou de {{count}} folhas",
+        "smallFont": "fonte pequena para o palco"
+      }
+    },
+    "songEdit": {
+      "heading": "Editar música",
+      "title": "Título",
+      "key": "Tom",
+      "status": "Status",
+      "type": "Tipo",
+      "typeTrack": "Faixa de álbum",
+      "typeSingle": "Single",
+      "ownCover": "Capa própria",
+      "albumCover": "Capa do álbum",
+      "singleHint": "A aba Imagens aparece nesta música.",
+      "albumHint": "Usa a capa de “{{album}}”. Sem aba Imagens.",
+      "noAlbumHint": "Ainda não está em um álbum: mostra o degradê padrão."
+    },
+    "song": {
+      "tabSheet": "Folha",
+      "menuEditSong": "Editar música",
+      "menuEditAsText": "Editar letra como texto",
+      "capo": "Capo {{n}}",
+      "screen": "Tela",
+      "paper": "Papel",
+      "deleteAudio": "Excluir este áudio?",
+      "image": "Imagem",
+      "useAsCover": "Usar como capa"
+    },
+    "editText": {
+      "mode": "letra como texto"
+    },
+    "gap": {
+      "here": "Nova seção aqui",
+      "hint": "+ seção",
+      "title": "Nova seção: {{type}}",
+      "placeholder": "Escreva as linhas da seção (opcional). Os acordes você coloca depois, segurando as palavras."
+    }
+  },
+  "chordTools": {
+    "panel": {
+      "capoChip": "Capo {{n}}ª ▾",
+      "noCapoChip": "Sem capo ▾",
+      "capoHint": "Capo desta parte (0 = sem capo)",
+      "chordsHeader": "ACORDES · {{name}}",
+      "noChords": "Nenhum acorde nesta parte ainda",
+      "onSheetTitle": "Este acorde está escrito na Folha. Remova-o de lá para tirá-lo da lista.",
+      "removeChordTitle": "Tirar este acorde da parte?",
+      "removeChord": "Tirar",
+      "addChord": "Adicionar acorde",
+      "findOnNeck": "Achar no braço",
+      "library": "Biblioteca",
+      "progressionsHeader": "PROGRESSÕES · {{name}}",
+      "generated": "⟲ Geradas dos acordes na Folha. Trocar um acorde aqui também muda a Folha.",
+      "emptySheetProgs": "Coloque acordes sobre a letra na Folha (segure uma palavra → Acorde) e as progressões aparecem aqui.",
+      "replace": "Trocar",
+      "remove": "Remover",
+      "deleteProgTitle": "Excluir “{{name}}”?",
+      "newProgButton": "+ Progressão",
+      "arrangementHeader": "ARRANJO DA MÚSICA · IGUAL EM TODAS AS PARTES",
+      "arrangementHint": "A ordem vem das seções da Folha.",
+      "legacyHeader": "CIFRA EM TEXTO (VERSÃO ANTERIOR)",
+      "replaceInSection": "Trocar {{chord}} em toda a seção",
+      "addChordTitle": "Adicionar acorde · {{name}}",
+      "newProgTitle": "Nova progressão · {{name}}",
+      "newProgWhich": "Para qual parte da música?",
+      "legacyTitle": "Cifra em texto",
+      "analyzeLabel": "Raio-X de {{name}}",
+      "analyze": "Raio-X",
+      "tuningTitle": "Afinação · {{name}}"
+    },
+    "picker": {
+      "close": "Fechar",
+      "filter": "Filtrar…",
+      "songChords": "Acordes da música ({{count}})",
+      "allChordsHeader": "Todos os acordes · + entra na música",
+      "tapHold": "toque escolhe · segure mostra",
+      "toggleAll": "Todos os acordes ▸",
+      "toggleSong": "◂ Só da música",
+      "emptySong": "Nenhum acorde na música ainda. Toque em “Todos os acordes”.",
+      "emptyAll": "Nenhum acorde com esse nome.",
+      "chordLabel": "Acorde {{name}}",
+      "chordHint": "Toque para escolher, segure para ver o acorde",
+      "dontKnow": "Não sei o nome: achar no braço",
+      "library": "Biblioteca",
+      "peekCapo": "com capo {{capo}}ª soa {{sounds}}",
+      "peekNoCapo": "sem capo",
+      "peekFrom": "a partir da {{n}}ª casa",
+      "peekOpen": "posição aberta",
+      "peekRelease": "Solte para fechar · toque rápido para escolher"
+    },
+    "parts": {
+      "defaultName": "Nova parte",
+      "mainTitle": "Parte principal",
+      "mainBody": "A parte ligada à Folha não pode ser excluída. Você pode renomeá-la.",
+      "deleteTitle": "Excluir “{{name}}”?",
+      "deleteBody": "As tabs desta parte também serão excluídas.",
+      "delete": "Excluir",
+      "barTitle": "PARTE",
+      "new": "Nova parte",
+      "rename": "Renomear “{{name}}”",
+      "renameTitle": "Renomear parte",
+      "placeholder": "ex.: Dist alt",
+      "suggestion": {
+        "distAlt": "Dist alt",
+        "distSupport": "Dist apoio",
+        "acoustic": "Violão",
+        "slide": "Slide",
+        "keys": "Teclado"
+      },
+      "explainer": "Cada parte guarda o próprio capo, afinação, acordes, progressões e tabs.",
+      "create": "Criar"
+    },
+    "capo": {
+      "none": "Sem capo",
+      "atFret": "Capo na casa {{n}}"
+    },
+    "mini": {
+      "baseFret": "{{n}}ª"
+    },
+    "pip": {
+      "show": "Mostrar prévia",
+      "fullscreen": "Tela cheia",
+      "minimize": "Minimizar"
+    },
+    "fretboard": {
+      "stringState": "Corda {{n}}: {{state}}",
+      "muted": "abafada",
+      "open": "solta",
+      "fretted": "presa",
+      "cell": "Corda {{string}}, casa {{fret}}"
+    },
+    "tuning": {
+      "standard": "Padrão",
+      "drop-d": "Drop D",
+      "half-down": "Meio tom abaixo",
+      "whole-down": "Um tom abaixo",
+      "drop-c": "Drop C",
+      "dadgad": "DADGAD",
+      "open-g": "Open G",
+      "open-d": "Open D"
+    },
+    "interval": {
+      "0": "tônica",
+      "1": "2ª menor",
+      "2": "9ª / 2ª",
+      "3": "3ª menor",
+      "4": "3ª maior",
+      "5": "4ª",
+      "6": "5ª diminuta",
+      "7": "5ª",
+      "8": "5ª aumentada",
+      "9": "6ª",
+      "10": "7ª menor",
+      "11": "7ª maior"
+    },
+    "library": {
+      "deleteMineTitle": "Excluir este acorde seu?",
+      "delete": "Excluir",
+      "hideHint": "Ocultar este acorde da biblioteca? Ele continua funcionando nas músicas e pode ser mostrado de novo em “Ocultos”.",
+      "hide": "Ocultar",
+      "title": "Acordes conhecidos",
+      "counts": "{{builtIn}} padrão · {{mine}} meus",
+      "search": "Buscar (ex.: Am7, sus, 7M)",
+      "hidden": "Ocultos ({{count}})",
+      "showAgain": "mostrar de novo",
+      "mine": "meu",
+      "barre": "pestana",
+      "empty": "Nenhum acorde encontrado.",
+      "newChord": "+ Novo acorde"
+    },
+    "finder": {
+      "nameNeededTitle": "Dê um nome",
+      "nameNeededBody": "Não reconheci esse acorde. Escreva um nome para salvá-lo.",
+      "title": "Achar acorde",
+      "clear": "Limpar",
+      "barre": "Pestana",
+      "barreAt": "Pestana {{n}}ª ✕",
+      "barrePending": "Pestana…",
+      "barreHelp": "Toque na casa da pestana, na corda mais grave que ela cobre.",
+      "fretsPrev": "◂ casas",
+      "fretsNext": "casas ▸",
+      "fretsRange": "casas {{from}}–{{to}}",
+      "legendRoot": "tônica",
+      "legendOthers": "outras notas",
+      "legendOpen": "corda solta",
+      "chordHeader": "ACORDE",
+      "also": "também: {{names}}",
+      "unknown": "não reconhecido: dê um nome",
+      "partSuffix": " · parte {{name}}",
+      "chordFallback": "acorde",
+      "saveSong": "Salvar {{name}} na música",
+      "saveLibrary": "Salvar {{name}} na biblioteca"
+    },
+    "detail": {
+      "shape": "FORMA",
+      "soundsAs": "SOA COMO",
+      "listen": "Ouvir {{name}}",
+      "capoHeader": "TOCAR COM CAPO NA CASA",
+      "writtenWith": "· ESCRITO COM {{n}}",
+      "capoLabel": "capo {{n}}",
+      "noShape": "Não há um desenho de {{name}} na biblioteca. Crie um em “Achar no braço”.",
+      "otherShapes": "OUTRAS FORMAS ({{i}}/{{n}})",
+      "notesHeaderCapo": "NOTAS DO ACORDE · {{tuning}}, CAPO {{n}}ª",
+      "notesHeaderNoCapo": "NOTAS DO ACORDE · {{tuning}}, SEM CAPO"
+    }
+  },
+  "tabTools": {
+    "capo": {
+      "none": "sem capo",
+      "noneCap": "Sem capo",
+      "label": "capo {{n}}ª",
+      "labelCap": "Capo {{n}}ª",
+      "short": "capo {{n}}"
+    },
+    "msg": {
+      "below": "Com capo {{capo}}ª algumas notas ficariam abaixo do capo (×). Escolha uma casa menor.",
+      "asWritten": "Como foi escrita. As cordas à esquerda mostram a nota com o capo.",
+      "recalculated": "Mesmo som, casas recalculadas ({{shift}}) para tocar {{where}}.",
+      "whereNone": "sem capo",
+      "whereCapo": "com capo na {{capo}}ª"
+    },
+    "card": {
+      "empty": "Tab vazia.",
+      "openStrings": "Cordas soltas com {{capo}}: {{notes}}",
+      "options": "Opções da tab {{label}}",
+      "playWithCapo": "Tocar com capo na casa",
+      "writtenWithCapo": "escrita com capo {{n}}ª",
+      "writtenNoCapo": "escrita sem capo",
+      "otherTuning": "Notas calculadas com a afinação da parte ({{tuning}}).",
+      "editNeck": "Editar no braço",
+      "editText": "Editar texto",
+      "emptyText": "(vazia)",
+      "freeText": "Texto livre — não deu para ler como tab, então fica como foi escrito."
+    },
+    "panel": {
+      "defaultTitle": "Tab",
+      "rename": "Renomear",
+      "deleteTitle": "Excluir “{{label}}”?",
+      "deleteBody": "A tab será apagada. Não dá para desfazer.",
+      "tuningA11y": "Afinação: {{name}}. Alterar",
+      "realNotes": "Notas reais",
+      "emptyState": "Nenhuma tab na parte {{part}} ainda.\nToque em “Nova tab” para montar no braço.",
+      "legendFret": "casa",
+      "legendNote": "nota que soa",
+      "newTab": "+ Nova tab",
+      "tuningTitle": "Afinação da parte",
+      "tuningHint": "Vale para a parte {{part}}: muda os nomes das cordas e as notas reais das tabs dela.",
+      "renameTitle": "Renomear tab",
+      "renamePlaceholder": "ex.: riff do verso",
+      "editTextTitle": "Editar texto",
+      "editTextTitleNamed": "Editar texto · {{label}}"
+    },
+    "builder": {
+      "capoLocked": "Esta tab já tem notas escritas com esse capo. Para tocar com outro capo, use o seletor de capo na aba Tab: as casas são recalculadas sem mudar a tab.",
+      "fretsRange": "casas 0–{{count}}",
+      "fretsRangeFrom": "casas 0 · {{from}}–{{to}}",
+      "nameLabel": "Nome da tab",
+      "capoChipA11y": "{{capo}} da parte {{part}}. Alterar",
+      "previewTitle": "tab · {{name}}",
+      "legacyNote": "Esta tab era texto livre: as mudanças vão para uma cópia nova e o texto original continua na aba Tab.",
+      "capoModalTitle": "Capo · {{part}}",
+      "capoModalHint": "A tab é escrita a partir do capo: casa 0 é a corda solta com o capo. Vale para a parte inteira.",
+      "previewHide": "Esconder prévia da tab",
+      "previewShow": "Mostrar prévia da tab",
+      "rotatePortrait": "⟲ Retrato",
+      "rotatePortraitA11y": "Girar braço (retrato)",
+      "rotateLandscape": "⟲ Girar",
+      "rotateLandscapeA11y": "Girar braço (paisagem)",
+      "header": "Montar tab · {{part}}",
+      "swipeHint": "Arraste o braço para ver outras casas",
+      "lowerFrets": "Casas mais graves",
+      "higherFrets": "Casas mais agudas",
+      "interval": "Intervalo",
+      "intervalA11y_one": "Intervalo de {{count}} traço",
+      "intervalA11y_other": "Intervalo de {{count}} traços",
+      "lessSpace": "Menos espaço",
+      "moreSpace": "Mais espaço",
+      "stack": "Junto",
+      "stackA11y": "Junto: empilhar notas na mesma coluna",
+      "bar": "Compasso",
+      "barA11y": "Inserir barra de compasso",
+      "undo": "Desfazer",
+      "undoA11y": "Desfazer o último passo",
+      "previewEmptyA11y": "Prévia da tab: vazia",
+      "previewColumnsA11y_one": "Prévia da tab: {{count}} coluna de notas",
+      "previewColumnsA11y_other": "Prévia da tab: {{count}} colunas de notas",
+      "firstNoteHint": "Toque numa casa do braço para escrever a primeira nota.",
+      "minimize": "Minimizar prévia"
+    }
+  },
+  "harmony": {
+    "note": {
+      "C": "Dó",
+      "D": "Ré",
+      "E": "Mi",
+      "F": "Fá",
+      "G": "Sol",
+      "A": "Lá",
+      "B": "Si"
+    },
+    "key": {
+      "name": {
+        "major": "{{note}} maior",
+        "minor": "{{note}} menor"
+      },
+      "display": {
+        "major": "{{note}} maior ({{symbol}})",
+        "minor": "{{note}} menor ({{symbol}})"
+      },
+      "mode": {
+        "major": "maior",
+        "minor": "menor"
+      }
+    },
+    "function": {
+      "tonic": "repouso",
+      "subdominant": "afastamento",
+      "dominant": "tensão",
+      "borrowed": "emprestado"
+    },
+    "origin": {
+      "secondaryShort": "V do {{target}}",
+      "secondary": "dominante secundária (V do {{target}})",
+      "borrowed": {
+        "lydian": "emprestado do modo lídio",
+        "mixolydian": "emprestado do modo mixolídio",
+        "dorian": "emprestado do modo dórico",
+        "phrygian": "emprestado do modo frígio",
+        "locrian": "emprestado do modo lócrio",
+        "ionian": "emprestado de {{tonic}} maior",
+        "aeolian": "emprestado de {{tonic}} menor"
+      },
+      "chromatic": "cromático",
+      "chromaticLong": "cromático, fora do tom"
+    },
+    "tension": {
+      "low": "baixa",
+      "medium": "média",
+      "high": "alta"
+    },
+    "chordDegree": "{{chord}}, grau {{roman}}",
+    "outOfKey": "fora do tom",
+    "undo": "Desfazer",
+    "sound": {
+      "a11y": "Som da prévia",
+      "label": "som",
+      "picked": "Som: {{name}}"
+    },
+    "empty": {
+      "titleNamed": "{{name}} ainda não tem acordes",
+      "title": "Esta música ainda não tem acordes",
+      "howTo": "A Harmonia lê os acordes escritos na Folha. Para colocar um, abra a Folha, segure uma palavra e toque em <b>Acorde</b>: ele fica em azul, sobre a sílaba.",
+      "typing": "Se preferir digitar, use “Editar letra como texto” e escreva o acorde entre colchetes duplos antes da sílaba, como <code>{{example}}</code>.",
+      "after": "Depois volte aqui para ver o tom, a função de cada acorde e ideias para mudar a sensação.",
+      "openSheet": "Abrir a Folha"
+    },
+    "section": {
+      "in": {
+        "m": "no {{name}}",
+        "f": "na {{name}}",
+        "none": "em “{{name}}”"
+      },
+      "of": {
+        "m": "do {{name}}",
+        "f": "da {{name}}",
+        "none": "de “{{name}}”"
+      },
+      "the": {
+        "m": "o {{name}}",
+        "f": "a {{name}}",
+        "none": "“{{name}}”"
+      }
+    },
+    "lens": {
+      "title": "Raio-X",
+      "titleNamed": "Raio-X · {{name}}",
+      "part": "parte {{name}}",
+      "sectionA11y": "Seção",
+      "tapToListen": "Toque para ouvir",
+      "songKey": "tom da música",
+      "likelyKey": "tom provável",
+      "alsoPossible": "também possível: {{keys}}",
+      "matchA11y": "Os acordes combinam {{pct}}% com {{key}}",
+      "confidenceA11y": "Confiança de {{pct}}% em {{key}}",
+      "tendsToSound": "tende a soar…",
+      "tension": "tensão",
+      "tensionA11y": "Tensão: {{list}}",
+      "circle": "círculo de 5ªs",
+      "scales": "Escalas para o solo:"
+    },
+    "circle": {
+      "a11y": "Círculo de quintas, tom {{key}}.",
+      "inProgression": "Na progressão: {{chords}}.",
+      "inKey": "Também do tom: {{chords}}."
+    },
+    "mood": {
+      "empty": "Adicione acordes para ver a cara da progressão.",
+      "tag": {
+        "pop": "pop",
+        "optimistic": "otimista",
+        "emotional": "emotivo",
+        "melancholic": "melancólico",
+        "epic": "épico",
+        "rock": "rock",
+        "fifties": "anos 50",
+        "nostalgic": "nostálgico",
+        "sweet": "doce",
+        "jazz": "jazz",
+        "circular": "circular",
+        "sophisticated": "sofisticado",
+        "resolved": "resolvido",
+        "dramatic": "dramático",
+        "cadence": "cadência",
+        "satisfying": "satisfatório",
+        "classic": "clássico",
+        "dark": "sombrio",
+        "heroic": "heroico",
+        "soundtrack": "trilha",
+        "minor": "menor",
+        "sad": "triste",
+        "introspective": "introspectivo",
+        "folk": "folk",
+        "blues": "blues",
+        "groove": "groove",
+        "rockAndRoll": "rock’n’roll",
+        "bright": "luminoso",
+        "suspended": "em suspense",
+        "open": "aberto",
+        "colorful": "colorido",
+        "tense": "tenso",
+        "calm": "calmo"
+      },
+      "start": {
+        "tonic": "no repouso",
+        "subdominant": "no afastamento",
+        "dominant": "na tensão",
+        "borrowed": "fora do tom"
+      },
+      "end": {
+        "tonic": "termina em repouso, soando resolvida",
+        "subdominant": "termina no afastamento, soando aberta e em movimento",
+        "dominant": "termina na tensão, pedindo para voltar para casa",
+        "borrowed": "termina fora do tom, soando inesperada"
+      },
+      "generic": "Começa {{start}} e {{end}}.",
+      "genericBorrowed_one": "Começa {{start}} e {{end}}, com {{count}} acorde de fora do tom dando cor.",
+      "genericBorrowed_other": "Começa {{start}} e {{end}}, com {{count}} acordes de fora do tom dando cor."
+    },
+    "pattern": {
+      "popAxis": "A progressão de mil hits do pop: alegre, mas com uma pontada de emoção no vi.",
+      "popAxisFromVi": "Os mesmos acordes do I–V–vi–IV começando no vi: mais melancólico e grandioso.",
+      "popAxisMinor": "O lado menor dos “quatro acordes do pop”: melancólico e épico, cara de rock alternativo.",
+      "doowop": "A progressão “doo-wop” dos anos 50: doce, nostálgica e romântica.",
+      "turnaround": "O turnaround clássico: gira em círculo e sempre volta para o I com suavidade.",
+      "twoFiveOne": "A cadência do jazz e da bossa: prepara, tensiona e resolve com suavidade.",
+      "twoFiveOneMinor": "O ii–V–i menor: cadência de jazz e bolero, tensa até resolver no i.",
+      "perfectCadence": "Cadência perfeita: afasta, tensiona e chega em casa. Soa como um final.",
+      "oneFourFive": "A base mais clássica do rock e do folk: sai de casa, se afasta e volta com força.",
+      "minorDescent": "Descida pelo menor natural: épica e dramática, comum no rock e em trilhas.",
+      "minorRise": "Sobe do bVI ao bVII e volta ao i: heroico, de trilha sonora.",
+      "minorDrama": "Menor com V maior: drama clássico, a tensão volta com força para o i.",
+      "allMinor": "Tudo menor: soa melancólico e introspectivo, sem a força do V maior.",
+      "blues12": "Cara de blues de 12 compassos: I, IV e V se revezando, de preferência com 7ª."
+    },
+    "patternLabel": {
+      "blues12": "12 compassos"
+    },
+    "scale": {
+      "kind": {
+        "majorPentatonic": "{{root}} maior pentatônica",
+        "minorPentatonic": "{{root}} menor pentatônica",
+        "ionian": "{{root}} maior (jônio)",
+        "mixolydian": "{{root}} mixolídio",
+        "lydian": "{{root}} lídio",
+        "aeolian": "{{root}} menor natural (eólio)",
+        "dorian": "{{root}} dórico",
+        "harmonicMinor": "{{root}} menor harmônica",
+        "blues": "{{root}} blues"
+      },
+      "because": "{{scale}} (por causa do {{chord}})"
+    },
+    "feeling": {
+      "sadder": "Mais triste",
+      "happier": "Mais alegre",
+      "tenser": "Mais tensão",
+      "calmer": "Mais calmo",
+      "brighter": "Mais brilho",
+      "dark": "Sombrio",
+      "nostalgic": "Nostálgico",
+      "hopeful": "Esperançoso",
+      "dreamy": "Sonhador",
+      "romantic": "Romântico",
+      "mysterious": "Misterioso",
+      "epic": "Épico",
+      "heavy": "Pesado",
+      "blues": "Blues",
+      "jazz": "Jazz",
+      "bossa": "Bossa nova",
+      "surprise": "Surpresa"
+    },
+    "mutate": {
+      "title": "Mudar sentimento",
+      "subtitle": "{{name}} · tom {{key}}",
+      "pickChord": "toque no acorde que quer mudar",
+      "changed": "alterado",
+      "wantItToSound": "quero que soe…",
+      "feelingCount_one": "{{count}} sensação · arraste ›",
+      "feelingCount_other": "{{count}} sensações · arraste ›",
+      "feelingA11y": "Sensação",
+      "noSubs": "Nenhuma troca “{{feeling}}” para {{chord}} neste tom. Experimente outra sensação ou outro acorde.",
+      "playing": "Tocando {{chords}} (com {{chord}})",
+      "notFound": "Não encontrei {{chord}} {{section}}.",
+      "applied": "{{from}} → {{to}} {{section}}. A Folha e a Cifra foram atualizadas.",
+      "listenA11y": "Ouvir a progressão com {{chord}}",
+      "applyA11y": "Trocar {{from}} por {{to}} {{section}}"
+    },
+    "modes": {
+      "title": "Brilho / modo",
+      "titleSection": "Brilho {{section}}",
+      "center": "centro em {{note}}",
+      "intro": "Mesmos graus ({{romans}}), outro modo. Arraste para deixar mais claro ou mais escuro.",
+      "brighterEnd": "mais claro",
+      "darkerEnd": "mais escuro",
+      "sliderA11y": "Modo, do mais claro ao mais escuro",
+      "brighterAction": "Mais claro",
+      "darkerAction": "Mais escuro",
+      "tendsToSound": "tende a soar {{mood}}",
+      "changesFrom": "muda de {{chord}}",
+      "scaleLabel": "escala · notas que mudam em âmbar",
+      "scaleA11y": "Escala: {{notes}}",
+      "currentHint": "É assim que {{section}} está hoje.",
+      "playing": "Tocando {{chords}} ({{mode}})",
+      "listenA11y": "Ouvir em {{mode}}",
+      "saveVariation": "Salvar como variação",
+      "useIn": "Usar {{section}}",
+      "variationSaved": {
+        "m": "Variação “{{label}}” salva no fim da Folha. O {{name}} original não mudou.",
+        "f": "Variação “{{label}}” salva no fim da Folha. A {{name}} original não mudou.",
+        "none": "Variação “{{label}}” salva no fim da Folha. “{{name}}” original não mudou."
+      },
+      "applied": "{{name}} agora é {{chords}}. Folha e Cifra atualizadas.",
+      "isCurrent": "Este é o modo atual: escolha outro para comparar.",
+      "noChange": "Em {{mode}}, estes acordes ficam iguais."
+    },
+    "mode": {
+      "lydian": {
+        "name": "Lídio",
+        "plain": "Lídio",
+        "short": "Líd",
+        "mood": "sonhador, flutuante",
+        "tip": "A nota que define é a 4ª aumentada ({{raised4}}). O acorde-assinatura é o II maior ({{II}}): experimente trocar o {{IV}} por {{II}}."
+      },
+      "ionian": {
+        "name": "Jônio (maior)",
+        "plain": "Jônio",
+        "short": "Maior",
+        "mood": "alegre, resolvido",
+        "tip": "O tom maior “normal”, a referência: tudo resolve na tônica."
+      },
+      "mixolydian": {
+        "name": "Mixolídio",
+        "plain": "Mixolídio",
+        "short": "Mixo",
+        "mood": "solar, rock, despreocupado",
+        "tip": "A 7ª abaixa ({{from}}→{{to}}): o V vira menor e a resolução fica menos “obrigatória”. Muito usado no rock."
+      },
+      "dorian": {
+        "name": "Dórico",
+        "plain": "Dórico",
+        "short": "Dór",
+        "mood": "melancólico com esperança",
+        "tip": "Menor, mas o IV continua maior ({{IV}}). Soa triste e com groove ao mesmo tempo."
+      },
+      "aeolian": {
+        "name": "Eólio (menor)",
+        "plain": "Eólio",
+        "short": "Menor",
+        "mood": "triste, introspectivo",
+        "tip": "O tom menor natural: tudo escurece, iv e v ficam menores."
+      },
+      "phrygian": {
+        "name": "Frígio",
+        "plain": "Frígio",
+        "short": "Frí",
+        "mood": "sombrio, tenso, flamenco",
+        "tip": "A 2ª menor ({{flat2}}) dá o sabor espanhol/metal. O V vira diminuto."
+      },
+      "locrian": {
+        "name": "Lócrio",
+        "plain": "Lócrio",
+        "short": "Lóc",
+        "mood": "instável, inquietante",
+        "tip": "O próprio I é diminuto: não tem casa firme. Use como cor, raramente como base."
+      }
+    },
+    "sub": {
+      "sadder": {
+        "minorVersion": {
+          "title": "Versão menor",
+          "why": "Troca a 3ª maior pela menor: mesmo lugar, cor mais melancólica."
+        },
+        "relativeMinor": {
+          "title": "Relativa menor",
+          "why": "Mesmas notas quase todas, mas com centro menor: mais introspectivo."
+        },
+        "borrowedIv": {
+          "title": "iv menor emprestado",
+          "why": "Vem do {{tonic}} menor. Clássico agridoce de balada."
+        },
+        "viInstead": {
+          "title": "vi no lugar",
+          "why": "Leva o trecho para o lado menor do tom."
+        },
+        "minorSeventh": {
+          "title": "Menor com 7ª",
+          "why": "A 7ª deixa a tristeza mais macia, quase resignada."
+        },
+        "minorIv": {
+          "title": "iv menor",
+          "why": "O iv do tom menor: clássico agridoce de balada."
+        },
+        "iInstead": {
+          "title": "i no lugar",
+          "why": "Pousa na tônica menor: o ponto mais introspectivo do tom."
+        }
+      },
+      "happier": {
+        "sixth": {
+          "title": "Com 6ª",
+          "why": "Doce e ensolarado, pop clássico."
+        },
+        "ninth": {
+          "title": "Com 9ª",
+          "why": "Abre o acorde e deixa tudo mais leve."
+        },
+        "IVInstead": {
+          "title": "IV no lugar",
+          "why": "Sai do drama e fica no “dia claro” do tom."
+        },
+        "majorVersion": {
+          "title": "Versão maior",
+          "why": "Troca a 3ª menor pela maior: mesmo lugar, cor mais luminosa."
+        },
+        "relativeMajor": {
+          "title": "bIII (relativo maior)",
+          "why": "Vai para o relativo maior: o céu abre sem sair do tom."
+        },
+        "dorianIV": {
+          "title": "IV maior (dórico)",
+          "why": "O iv vira maior, emprestado do dórico: a música sorri."
+        }
+      },
+      "tenser": {
+        "seventh": {
+          "title": "Com 7ª",
+          "why": "A 7ª menor cria vontade de andar para o próximo acorde."
+        },
+        "sus7": {
+          "title": "Suspenso com 7ª",
+          "why": "Segura a resolução: fica no ar antes de cair."
+        },
+        "viiDim": {
+          "title": "vii° no lugar",
+          "why": "Faz o papel do V sem a fundamental: mais instável, pede resolução."
+        },
+        "dominant": {
+          "title": "Vira dominante (7)",
+          "why": "3ª maior e 7ª menor: cria vontade de andar para o próximo acorde."
+        },
+        "V7": {
+          "title": "V7 no lugar",
+          "why": "A dominante com 7ª: a maior tensão do tom, pede a volta para casa."
+        },
+        "V7harmonic": {
+          "title": "V7 (menor harmônica)",
+          "why": "O V maior com 7ª puxa com força de volta para a tônica menor."
+        }
+      },
+      "calmer": {
+        "sus2": {
+          "title": "sus2",
+          "why": "Sem a tensão da terça: tranquilo."
+        },
+        "Imaj7": {
+          "title": "Imaj7",
+          "why": "Repouso total, macio."
+        },
+        "iii7": {
+          "title": "iii7",
+          "why": "Suave, sem pressa."
+        },
+        "i7": {
+          "title": "i7",
+          "why": "Repouso macio na tônica menor."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "Suave e aberto, sem pressa."
+        }
+      },
+      "brighter": {
+        "sus2": {
+          "title": "Sem terça (sus2)",
+          "why": "Nem maior nem menor: aberto, moderno, “indie”."
+        },
+        "ninth": {
+          "title": "Com 9ª",
+          "why": "Adiciona brilho sem mudar a função do acorde."
+        },
+        "lydianII": {
+          "title": "II maior (cor lídia)",
+          "why": "Empresta do modo lídio: soa sonhador, flutuante."
+        },
+        "dorianIV": {
+          "title": "IV maior (cor dórica)",
+          "why": "Empresta do modo dórico: o iv vira maior e a cor clareia."
+        }
+      },
+      "dark": {
+        "phrygianII": {
+          "title": "bII (frígio)",
+          "why": "Meio tom acima da tônica: drama, sombra."
+        },
+        "dim": {
+          "title": "Diminuto",
+          "why": "Tira o chão: soa ameaçador."
+        },
+        "bvi": {
+          "title": "bvi menor",
+          "why": "Escuro, de trilha de suspense."
+        }
+      },
+      "nostalgic": {
+        "minorIv": {
+          "title": "iv menor",
+          "why": "O maior que vira menor: saudade pura."
+        },
+        "majorSeventh": {
+          "title": "Com 7ª maior",
+          "why": "Doce e saudoso, cara de fim de tarde."
+        },
+        "bVImaj7": {
+          "title": "bVImaj7",
+          "why": "Memória distante, comum em baladas."
+        },
+        "minorSeventh": {
+          "title": "Com 7ª",
+          "why": "Doce e saudoso, cara de fim de tarde."
+        },
+        "iv6": {
+          "title": "iv com 6ª",
+          "why": "O iv com a 6ª maior do dórico: saudade com um raio de luz."
+        }
+      },
+      "hopeful": {
+        "IVadd9": {
+          "title": "IVadd9",
+          "why": "Abre como um nascer do sol."
+        },
+        "bVII": {
+          "title": "bVII",
+          "why": "Levanta, sensação de “vai dar certo”."
+        },
+        "sus4": {
+          "title": "sus4 que resolve",
+          "why": "Segura e solta: alívio."
+        },
+        "bIIIadd9": {
+          "title": "bIIIadd9",
+          "why": "O relativo maior com 9ª: abre como um nascer do sol."
+        }
+      },
+      "dreamy": {
+        "lydianII": {
+          "title": "II maior (lídio)",
+          "why": "A 4ª aumentada tira o chão: flutua."
+        },
+        "sus2": {
+          "title": "sus2",
+          "why": "Sem terça: etéreo, aberto."
+        },
+        "iii7": {
+          "title": "iii7",
+          "why": "Suave e nebuloso."
+        },
+        "dorianIV": {
+          "title": "IV maior (dórico)",
+          "why": "A 6ª maior do dórico clareia o menor: flutua."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "Suave e nebuloso."
+        }
+      },
+      "romantic": {
+        "majorSeventh": {
+          "title": "Com 7ª maior",
+          "why": "Aveludado, de canção de amor."
+        },
+        "vi7": {
+          "title": "vi7",
+          "why": "Íntimo, “olhos nos olhos”."
+        },
+        "III7": {
+          "title": "III7 (V do vi)",
+          "why": "Puxa para o vi: clássico de bolero e balada."
+        },
+        "minorSeventh": {
+          "title": "Menor com 7ª",
+          "why": "Aveludado, de canção de amor."
+        },
+        "bIIImaj7": {
+          "title": "bIIImaj7",
+          "why": "O relativo maior com 7ª maior: íntimo, “olhos nos olhos”."
+        },
+        "V7": {
+          "title": "V7 (menor harmônica)",
+          "why": "Puxa de volta para a tônica: clássico de bolero e tango."
+        }
+      },
+      "mysterious": {
+        "sus4": {
+          "title": "sus4",
+          "why": "Não resolve: deixa uma pergunta no ar."
+        },
+        "aug": {
+          "title": "Aumentado",
+          "why": "Estranho, de suspense."
+        },
+        "biii": {
+          "title": "biii menor",
+          "why": "Fora do lugar esperado: enigmático."
+        },
+        "viiDim7": {
+          "title": "vii°7",
+          "why": "Diminuto simétrico: ninguém sabe para onde vai."
+        }
+      },
+      "epic": {
+        "bVIIBorrowed": {
+          "title": "bVII emprestado",
+          "why": "Do modo mixolídio/menor: rock, épico, “vitória”."
+        },
+        "bVIBorrowed": {
+          "title": "bVI emprestado",
+          "why": "Grandioso, de trilha sonora. Ótimo antes do bVII → I."
+        },
+        "bIIIBorrowed": {
+          "title": "bIII emprestado",
+          "why": "Outro empréstimo do menor: grandioso, de hino."
+        },
+        "bVII": {
+          "title": "bVII",
+          "why": "O VII do menor natural: rock, épico, “vitória”."
+        },
+        "bVI": {
+          "title": "bVI",
+          "why": "Grandioso, de trilha sonora. Ótimo antes do bVII → i."
+        },
+        "picardy": {
+          "title": "I maior (picardia)",
+          "why": "Troca a tônica menor pela maior: soa como vitória."
+        }
+      },
+      "heavy": {
+        "powerChord": {
+          "title": "Power chord",
+          "why": "Só fundamental e 5ª: direto, pede distorção."
+        },
+        "bII5": {
+          "title": "bII5",
+          "why": "Meio tom acima: metal."
+        },
+        "bIII5": {
+          "title": "bIII5",
+          "why": "Riff de rock pesado."
+        }
+      },
+      "blues": {
+        "dominant": {
+          "title": "Dominante (7)",
+          "why": "No blues todo acorde vira dominante."
+        },
+        "IV7": {
+          "title": "IV7",
+          "why": "O IV com 7ª: puro blues."
+        },
+        "hendrix": {
+          "title": "7(#9)",
+          "why": "O acorde “Hendrix”: sujo e pesado."
+        },
+        "iv7": {
+          "title": "iv7",
+          "why": "O iv com 7ª: o blues menor."
+        }
+      },
+      "jazz": {
+        "ninth": {
+          "title": "Com 9ª",
+          "why": "Cor de jazz e soul sem mudar a função."
+        },
+        "ii7": {
+          "title": "ii7 (preparação)",
+          "why": "Troca a força do V pela suavidade do ii7: cara de jazz."
+        },
+        "thirteenth": {
+          "title": "Com 13ª",
+          "why": "Cheio de cor, bem sofisticado."
+        },
+        "iiHalfDim": {
+          "title": "iiø (preparação)",
+          "why": "Prepara o V como no jazz menor: iiø – V – i."
+        }
+      },
+      "bossa": {
+        "sixNine": {
+          "title": "6/9",
+          "why": "Assinatura da bossa nova: macio e aberto."
+        },
+        "ninth": {
+          "title": "7(9)",
+          "why": "Balanço de samba e bossa."
+        },
+        "viiHalfDim": {
+          "title": "viiø (meio-diminuto)",
+          "why": "Passagem típica de bossa."
+        },
+        "minorSixth": {
+          "title": "m6",
+          "why": "Menor com 6ª: cor típica da bossa, macia."
+        },
+        "minorNinth": {
+          "title": "m7(9)",
+          "why": "Balanço de samba e bossa."
+        },
+        "iiHalfDim": {
+          "title": "iiø (meio-diminuto)",
+          "why": "Passagem típica de bossa em tom menor."
+        }
+      },
+      "surprise": {
+        "tritoneSub": {
+          "title": "Substituto tritonal",
+          "why": "Divide as notas-guia com o original e resolve por meio tom."
+        },
+        "chromaticMediant": {
+          "title": "Mediante cromática",
+          "why": "Salta uma 3ª maior: mudança de cor súbita, sem perder o chão."
+        },
+        "bIIIBorrowed": {
+          "title": "bIII emprestado",
+          "why": "Virada inesperada, muito usada no pop e no rock."
+        },
+        "neapolitan": {
+          "title": "bII (napolitano)",
+          "why": "Virada inesperada: o acorde napolitano, meio tom acima da tônica."
+        }
+      }
+    }
+  },
+  "app": {
+    "toasts": {
+      "user": {
+        "updated": "Perfil atualizado com sucesso",
+        "updateError": "Não foi possível atualizar o perfil. Tente novamente.",
+        "permissionDenied": "Permissão negada",
+        "galleryPermission": "Permita o acesso à galeria para escolher uma foto."
+      },
+      "analyses": {
+        "loadList": "Não foi possível carregar as análises. Tente novamente mais tarde.",
+        "load": "Não foi possível carregar a análise. Tente novamente mais tarde.",
+        "create": "Não foi possível criar a análise. Tente novamente mais tarde.",
+        "update": "Não foi possível atualizar a análise. Tente novamente mais tarde.",
+        "delete": "Não foi possível excluir a análise. Tente novamente mais tarde.",
+        "created": "Análise criada com sucesso",
+        "updated": "Análise atualizada com sucesso",
+        "deleted": "Análise excluída com sucesso"
+      }
+    },
+    "instruments": {
+      "acoustic": "Violão",
+      "electric": "Guitarra",
+      "dist": "Distorção",
+      "piano": "Piano",
+      "synth": "Synth"
+    },
+    "select": {
+      "placeholder": "Selecione uma opção",
+      "search": "Buscar...",
+      "noResults": "Nenhum resultado encontrado"
+    },
+    "player": {
+      "play": "Tocar",
+      "pause": "Pausar"
+    },
+    "sortable": {
+      "dragHandle": "Arrastar para reordenar"
+    },
+    "header": {
+      "back": "Voltar"
+    }
+  },
+  "playback": {
+    "stop": "Parar",
+    "preparing": "preparando…",
+    "bpm": "{{bpm}} BPM",
+    "tempoA11y": "Tempo: {{bpm}} BPM",
+    "loop": "Repetir",
+    "tempoTitle": "Tempo",
+    "slower": "Mais devagar",
+    "faster": "Mais rápido",
+    "useSongBpm": "Usar o BPM da música ({{bpm}})",
+    "chordLength": "CADA ACORDE DURA",
+    "length": {
+      "2": "½ compasso",
+      "4": "1 compasso",
+      "8": "2 compassos"
+    },
+    "appliesNext": "Vale a partir do próximo ▶. O tempo daqui não muda o BPM salvo na música.",
+    "playAll": "Tocar tudo",
+    "playSection": "Tocar {{name}}",
+    "pauseSection": "Parar {{name}}",
+    "playingSection": "tocando",
+    "eighths": "colcheias",
+    "playTab": "Tocar {{name}}",
+    "noChords": "Não há acordes para tocar aqui.",
+    "wholeSong": "Música inteira"
+  },
+  "chordShape": {
+    "shapesOf": "FORMAS DE {{name}} ({{i}}/{{n}})",
+    "card": {
+      "open": "aberto",
+      "fret": "{{n}}ª casa"
+    },
+    "cardLabel": "Forma {{i}} de {{n}}, {{pos}}",
+    "inSongBadge": "na música",
+    "useInSong": "Usar esta forma nesta música",
+    "isSongShape": "✓ Forma desta música",
+    "usesShape": "Hoje “{{title}}” usa a forma {{pos}}.",
+    "usesDefault": "Hoje “{{title}}” usa a forma padrão.",
+    "sentencePos": {
+      "open": "aberta",
+      "fret": "da {{n}}ª casa"
+    },
+    "appearsEverywhere": " A escolhida aparece na Folha, na Cifra, no PDF e quando você toca ▶.",
+    "backToDefault": "Voltar para a forma padrão"
+  },
+  "lyricsTab": {
+    "editing": "editando letra",
+    "hint": "Seções e acordes ficam guardados: aqui você edita só as palavras.",
+    "placeholder": "Escreva a letra aqui…",
+    "discardTitle": "Descartar alterações?",
+    "discardMessage": "As mudanças na letra não serão salvas.",
+    "discard": "Descartar",
+    "keepEditing": "Continuar editando"
   }
 }

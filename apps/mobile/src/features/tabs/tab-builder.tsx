@@ -5,6 +5,7 @@
  * saved (debounced) to the Tablature; a new tab is created on its first note.
  * Portrait shows frets 0–6, landscape 0–12.
  */
+import { tuningName } from "@/i18n/labels";
 import { Fretboard } from "@/components/music/fretboard";
 import { CapoPicker } from "@/components/music/part-bar";
 import { PipCard } from "@/components/music/pip-card";
@@ -15,6 +16,7 @@ import { addTabBar, addTabNote, isBar, removeLastTabEvent, type TabData, type Ta
 import { useRotateToggle } from "@/hooks/useRotate";
 import { colors, fonts } from "@/theme";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { Press } from "@/components/ui/press";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -45,6 +47,7 @@ export interface TabBuilderProps {
 }
 
 export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy, initialLabel, initialData }: TabBuilderProps) {
+  const { t } = useTranslation();
   const realm = useRealm();
   const { width, height } = useWindowDimensions();
   const rotate = useRotateToggle();
@@ -114,7 +117,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
     if (hasNotes) {
       Alert.alert(
         capoText(data.writtenCapo, true),
-        "Esta tab já tem notas escritas com esse capo. Para tocar com outro capo, use o seletor de capo na aba Tab: as casas são recalculadas sem mudar a tab."
+        t("tabTools.builder.capoLocked")
       );
       return;
     }
@@ -153,7 +156,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
           fretCount={fretCount}
           rowHeight={rowHeight}
           stringNames={names}
-          capoLabel={data.writtenCapo > 0 ? `capo ${data.writtenCapo}` : null}
+          capoLabel={data.writtenCapo > 0 ? t("tabTools.capo.short", { n: data.writtenCapo }) : null}
           markAt={(s, f) => ({ label: String(f), root: lastTap?.s === s && lastTap?.f === f })}
           flash={lastTap && lastTap.f > 0 ? lastTap : null}
           onTapCell={writeNote}
@@ -165,7 +168,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
 
   const fretWindow = (
     <FretWindow
-      label={startFret === 1 ? `casas 0–${fretCount}` : `casas 0 · ${startFret}–${startFret + fretCount - 1}`}
+      label={startFret === 1 ? t("tabTools.builder.fretsRange", { count: fretCount }) : t("tabTools.builder.fretsRangeFrom", { from: startFret, to: startFret + fretCount - 1 })}
       onPrev={startFret > 1 ? () => shiftFrets(-1) : undefined}
       onNext={startFret < maxStart ? () => shiftFrets(1) : undefined}
     />
@@ -183,7 +186,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
       selectionColor={colors.accent}
       maxLength={60}
       returnKeyType="done"
-      accessibilityLabel="Nome da tab"
+      accessibilityLabel={t("tabTools.builder.nameLabel")}
       style={{
         flex: 1,
         minHeight: 40,
@@ -202,7 +205,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
     <Chip
       label={capoText(data.writtenCapo, true)}
       onPress={onCapoChip}
-      accessibilityLabel={`${capoText(data.writtenCapo, true)} da parte ${partName}. Alterar`}
+      accessibilityLabel={t("tabTools.builder.capoChipA11y", { capo: capoText(data.writtenCapo, true), part: partName })}
       active
     />
   );
@@ -221,19 +224,19 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
     />
   );
 
-  const title = `tab · ${label.trim() || fallbackLabel}`;
+  const title = t("tabTools.builder.previewTitle", { name: label.trim() || fallbackLabel });
   const legacyNote = legacy && !savedId && (
     <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.amber, paddingHorizontal: 16, paddingBottom: 6 }}>
-      Esta tab era texto livre: as mudanças vão para uma cópia nova e o texto original continua na aba Tab.
+      {t("tabTools.builder.legacyNote")}
     </Text>
   );
 
   const capoModal = (
-    <AppModal visible={capoOpen} onClose={() => setCapoOpen(false)} title={`Capo · ${partName}`}>
+    <AppModal visible={capoOpen} onClose={() => setCapoOpen(false)} title={t("tabTools.builder.capoModalTitle", { part: partName })}>
       <View style={{ gap: 10 }}>
         <CapoPicker value={data.writtenCapo} onChange={setCapo} />
         <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.meta }}>
-          A tab é escrita a partir do capo: casa 0 é a corda solta com o capo. Vale para a parte inteira.
+          {t("tabTools.builder.capoModalHint")}
         </Text>
       </View>
     </AppModal>
@@ -247,11 +250,11 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
             {nameInput}
             {fretWindow}
             {capoChip}
-            <Chip label={tuning.name} />
+            <Chip label={tuningName(tuning)} />
             <Press
               onPress={() => setPreviewOpen((v) => !v)}
               accessibilityRole="button"
-              accessibilityLabel={previewOpen ? "Esconder prévia da tab" : "Mostrar prévia da tab"}
+              accessibilityLabel={previewOpen ? t("tabTools.builder.previewHide") : t("tabTools.builder.previewShow")}
               style={{
                 minHeight: 34,
                 paddingHorizontal: 12,
@@ -265,8 +268,8 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
               <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>{previewOpen ? "TAB ▸" : "◂ TAB"}</Text>
             </Press>
             <Chip
-              label="⟲ Retrato"
-              accessibilityLabel="Girar braço (retrato)"
+              label={t("tabTools.builder.rotatePortrait")}
+              accessibilityLabel={t("tabTools.builder.rotatePortraitA11y")}
               onPress={rotate}
             />
           </View>
@@ -289,15 +292,15 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: partColor }} />
             <Text numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 10, color: colors.meta, letterSpacing: 1, textTransform: "uppercase" }}>
-              Montar tab · {partName}
+              {t("tabTools.builder.header", { part: partName })}
             </Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             {nameInput}
             {capoChip}
             <Chip
-              label="⟲ Girar"
-              accessibilityLabel="Girar braço (paisagem)"
+              label={t("tabTools.builder.rotateLandscape")}
+              accessibilityLabel={t("tabTools.builder.rotateLandscapeA11y")}
               onPress={rotate}
             />
           </View>
@@ -306,7 +309,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
         <View style={{ paddingHorizontal: 12, paddingTop: 4 }}>
           {neck}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 4, gap: 8 }}>
-            <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>Arraste o braço para ver outras casas</Text>
+            <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t("tabTools.builder.swipeHint")}</Text>
             {fretWindow}
           </View>
         </View>
@@ -366,6 +369,7 @@ function Chip({
 }
 
 function FretWindow({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
+  const { t } = useTranslation();
   const arrow = (glyph: string, a11y: string, onPress?: () => void) => (
     <Press
       onPress={onPress}
@@ -380,9 +384,9 @@ function FretWindow({ label, onPrev, onNext }: { label: string; onPrev?: () => v
   );
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      {arrow("‹", "Casas mais graves", onPrev)}
+      {arrow("‹", t("tabTools.builder.lowerFrets"), onPrev)}
       <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta }}>{label}</Text>
-      {arrow("›", "Casas mais agudas", onNext)}
+      {arrow("›", t("tabTools.builder.higherFrets"), onNext)}
     </View>
   );
 }
@@ -417,6 +421,7 @@ function Controls({
   onUndo: () => void;
   canUndo: boolean;
 }) {
+  const { t } = useTranslation();
   const preview = `5${"-".repeat(gap)}7`;
   const step = (glyph: string, a11y: string, onPress: () => void, disabled: boolean) => (
     <Press
@@ -451,13 +456,13 @@ function Controls({
 
   const interval = vertical ? (
     <View style={{ padding: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.borderActive, backgroundColor: colors.surfaceAlt, alignItems: "center", gap: 4 }}>
-      <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>Intervalo</Text>
-      <Text accessibilityLabel={`Intervalo de ${gap} traços`} numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>
+      <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t("tabTools.builder.interval")}</Text>
+      <Text accessibilityLabel={t("tabTools.builder.intervalA11y", { count: gap })} numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>
         {preview}
       </Text>
       <View style={{ flexDirection: "row", gap: 4, alignSelf: "stretch" }}>
-        {step("−", "Menos espaço", onLess, gap <= 0)}
-        {step("+", "Mais espaço", onMore, gap >= MAX_GAP)}
+        {step("−", t("tabTools.builder.lessSpace"), onLess, gap <= 0)}
+        {step("+", t("tabTools.builder.moreSpace"), onMore, gap >= MAX_GAP)}
       </View>
     </View>
   ) : (
@@ -477,31 +482,32 @@ function Controls({
       }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>Intervalo</Text>
-        <Text accessibilityLabel={`Intervalo de ${gap} traços`} numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>
+        <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t("tabTools.builder.interval")}</Text>
+        <Text accessibilityLabel={t("tabTools.builder.intervalA11y", { count: gap })} numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 12, color: tabColors.noteAmber }}>
           {preview}
         </Text>
       </View>
-      {step("−", "Menos espaço", onLess, gap <= 0)}
-      {step("+", "Mais espaço", onMore, gap >= MAX_GAP)}
+      {step("−", t("tabTools.builder.lessSpace"), onLess, gap <= 0)}
+      {step("+", t("tabTools.builder.moreSpace"), onMore, gap >= MAX_GAP)}
     </View>
   );
 
   return (
     <View style={vertical ? { gap: 8 } : { flexDirection: "row", gap: 8, alignItems: "stretch" }}>
       {interval}
-      {big("≡", "Junto", onStack, { a11y: "Junto: empilhar notas na mesma coluna", on: stack, toggle: true })}
-      {big("|", "Compasso", onBar, { a11y: "Inserir barra de compasso" })}
-      {big("↶", "Desfazer", onUndo, { a11y: "Desfazer o último passo", disabled: !canUndo })}
+      {big("≡", t("tabTools.builder.stack"), onStack, { a11y: t("tabTools.builder.stackA11y"), on: stack, toggle: true })}
+      {big("|", t("tabTools.builder.bar"), onBar, { a11y: t("tabTools.builder.barA11y") })}
+      {big("↶", t("tabTools.builder.undo"), onUndo, { a11y: t("tabTools.builder.undoA11y"), disabled: !canUndo })}
     </View>
   );
 }
 
 /** ASCII lines of the live tab; horizontally scrollable (kept at the end) when `scroll`. */
 function AsciiLines({ lines, scroll, empty, columns }: { lines: string[]; scroll: boolean; empty: boolean; columns: number }) {
+  const { t } = useTranslation();
   const ref = useRef<ScrollView>(null);
   const body = (
-    <View accessible accessibilityLabel={empty ? "Prévia da tab: vazia" : `Prévia da tab: ${columns} ${columns === 1 ? "coluna" : "colunas"} de notas`}>
+    <View accessible accessibilityLabel={empty ? t("tabTools.builder.previewEmptyA11y") : t("tabTools.builder.previewColumnsA11y", { count: columns })}>
       {lines.map((l, i) => (
         <Text key={i} style={{ fontFamily: fonts.mono, fontSize: 13, lineHeight: 19, color: colors.lyric }}>
           {l}
@@ -518,13 +524,14 @@ function AsciiLines({ lines, scroll, empty, columns }: { lines: string[]; scroll
       ) : (
         <View style={{ overflow: "hidden" }}>{body}</View>
       )}
-      {empty && <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta, paddingTop: 6 }}>Toque numa casa do braço para escrever a primeira nota.</Text>}
+      {empty && <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta, paddingTop: 6 }}>{t("tabTools.builder.firstNoteHint")}</Text>}
     </View>
   );
 }
 
 /** Landscape: the live tab floats over the controls, opened from the "◂ TAB" button so it never covers the neck by default. */
 function LandscapePreview({ title, lines, onClose }: { title: string; lines: string[]; onClose: () => void }) {
+  const { t } = useTranslation();
   const ref = useRef<ScrollView>(null);
   return (
     <Animated.View
@@ -556,7 +563,7 @@ function LandscapePreview({ title, lines, onClose }: { title: string; lines: str
         <Press
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Minimizar prévia"
+          accessibilityLabel={t("tabTools.builder.minimize")}
           style={{ width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}
         >
           <Text style={{ color: colors.ink3 }}>–</Text>

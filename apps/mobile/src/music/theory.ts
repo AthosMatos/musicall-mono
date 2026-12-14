@@ -1,7 +1,9 @@
 // Harmony analysis: key detection, roman numerals, functions, substitutions, modes and moods.
+// Language-free: everything a person reads comes back as stable ids and note / chord names, and the UI
+// words them (see src/features/harmony/text.ts).
 
 import { chordPcs, hasSeventh, parseChordLoose, QUALITIES, triadKind, type ParsedChord, type TriadKind } from "./chords";
-import { keyPrefersFlats, mod12, notePt, parseNotePrefix, spell, spellWithLetter } from "./notes";
+import { keyPrefersFlats, mod12, parseNotePrefix, spell, spellWithLetter } from "./notes";
 import { deriveProgression } from "./progression";
 
 // ─── Keys ────────────────────────────────────────────────────────────────────
@@ -29,11 +31,6 @@ export function keyTonicName(key: Key): string {
 /** "G", "Em", "Bb". */
 export function keyName(key: Key): string {
   return keyTonicName(key) + (key.mode === "minor" ? "m" : "");
-}
-
-/** "Sol maior", "Mi menor", "Si♭ maior". */
-export function keyLabelPt(key: Key): string {
-  return notePt(keyTonicName(key)) + (key.mode === "minor" ? " menor" : " maior");
 }
 
 const SOLFEGE: Array<[RegExp, number]> = [
@@ -180,7 +177,10 @@ function romanCore(chord: string, key: Key): string {
 const FN_MAJOR: Record<number, HarmonicFunction> = { 0: "T", 2: "SD", 4: "T", 5: "SD", 7: "D", 9: "T", 11: "D" };
 const FN_MINOR: Record<number, HarmonicFunction> = { 0: "T", 2: "SD", 3: "T", 5: "SD", 7: "D", 8: "SD", 10: "D", 11: "D" };
 
-/** T (repouso), SD (afastamento), D (tensão) for diatonic chords; "borrowed" for anything outside the key. */
+/**
+ * T (tonic: rest), SD (subdominant: moving away), D (dominant: tension) for diatonic chords;
+ * "borrowed" for anything outside the key.
+ */
 export function harmonicFunction(chord: string, key: Key): HarmonicFunction {
   const p = parseChordLoose(chord);
   if (!p || !isDiatonic(chord, key)) return "borrowed";
@@ -188,25 +188,24 @@ export function harmonicFunction(chord: string, key: Key): HarmonicFunction {
   return table[mod12(p.root - key.tonic)] ?? "borrowed";
 }
 
-/** PT-BR names of the functions, as shown in the UI. */
-export const FUNCTION_LABELS: Record<HarmonicFunction, string> = {
-  T: "repouso",
-  SD: "afastamento",
-  D: "tensão",
-  borrowed: "emprestado",
-};
-
-export interface ChordOrigin {
-  kind: "diatonic" | "secondary" | "borrowed" | "chromatic";
-  /** PT-BR explanation, e.g. "dominante secundária (V do ii)", "emprestado de Sol menor". */
-  label: string;
-}
+/**
+ * Where a chord comes from relative to the key:
+ * - `secondary`: a secondary dominant; `target` is the roman numeral it resolves to (A7 in C → "ii").
+ * - `borrowed`: modal borrowing; `mode` is the MODES id it comes from ("ionian" / "aeolian" being the
+ *   parallel major / minor key).
+ * - `chromatic`: anything else, including unparseable chords.
+ */
+export type ChordOrigin =
+  | { kind: "diatonic" }
+  | { kind: "secondary"; target: string }
+  | { kind: "borrowed"; mode: string }
+  | { kind: "chromatic" };
 
 /** Where a chord comes from relative to the key. */
 export function chordOrigin(chord: string, key: Key): ChordOrigin {
   const p = parseChordLoose(chord);
-  if (!p) return { kind: "chromatic", label: "desconhecido" };
-  if (isDiatonic(chord, key)) return { kind: "diatonic", label: "do tom" };
+  if (!p) return { kind: "chromatic" };
+  if (isDiatonic(chord, key)) return { kind: "diatonic" };
   const iv = QUALITIES[p.quality];
   const secondary = (): ChordOrigin | null => {
     if (!iv.includes(4) || iv.includes(11) || iv.includes(8)) return null;
@@ -216,28 +215,24 @@ export function chordOrigin(chord: string, key: Key): ChordOrigin {
     const d = scale.indexOf(ti);
     if (d < 0 || ti === 0 || triadOn(scale, d) === "dim") return null;
     const name = spellInKey(target, key) + triadOn(scale, d);
-    return { kind: "secondary", label: `dominante secundária (V do ${romanNumeral(name, key)})` };
+    return { kind: "secondary", target: romanNumeral(name, key) };
   };
   const pcs = chordPcs(chord);
-  const tonicPt = notePt(keyTonicName(key));
   const borrowed = (modes: number[]): ChordOrigin | null => {
     for (const m of modes) {
       const sc = MODES[m].intervals.map((x) => mod12(key.tonic + x));
-      if (!pcs.every((x) => sc.includes(x))) continue;
-      if (m === 4) return { kind: "borrowed", label: `emprestado de ${tonicPt} menor` };
-      if (m === 1) return { kind: "borrowed", label: `emprestado de ${tonicPt} maior` };
-      return { kind: "borrowed", label: `emprestado do modo ${MODES[m].name.split(" ")[0].toLowerCase()}` };
+      if (pcs.every((x) => sc.includes(x))) return { kind: "borrowed", mode: MODES[m].id };
     }
     return null;
   };
-  // Dominant sevenths read first as secondary dominants (D7 in C = V do V); plain triads first as
-  // modal borrowing (D in C = II lídio, D in Am = IV dórico).
+  // Dominant sevenths read first as secondary dominants (D7 in C = V of V); plain triads first as
+  // modal borrowing (D in C = Lydian II, D in Am = Dorian IV).
   const common = key.mode === "minor" ? [3, 1, 5] : [4, 2, 3, 5, 0];
   const rare = key.mode === "minor" ? [2, 0, 6] : [6];
   const isDom7 = iv.includes(4) && iv.includes(10);
   return (
     (isDom7 ? secondary() ?? borrowed(common) : borrowed(common) ?? secondary()) ??
-    borrowed(rare) ?? { kind: "chromatic", label: "cromático" }
+    borrowed(rare) ?? { kind: "chromatic" }
   );
 }
 
@@ -325,31 +320,36 @@ export function diatonicChords(key: Key, sevenths = false): Array<{ chord: strin
 
 // ─── Feelings → substitutions ────────────────────────────────────────────────
 
-export const FEELINGS: Array<{ id: string; label: string }> = [
-  { id: "triste", label: "Mais triste" },
-  { id: "alegre", label: "Mais alegre" },
-  { id: "tensao", label: "Mais tensão" },
-  { id: "calmo", label: "Mais calmo" },
-  { id: "brilho", label: "Mais brilho" },
-  { id: "sombrio", label: "Sombrio" },
-  { id: "nostalgico", label: "Nostálgico" },
-  { id: "esperancoso", label: "Esperançoso" },
-  { id: "sonhador", label: "Sonhador" },
-  { id: "romantico", label: "Romântico" },
-  { id: "misterioso", label: "Misterioso" },
-  { id: "epico", label: "Épico" },
-  { id: "pesado", label: "Pesado" },
-  { id: "blues", label: "Blues" },
-  { id: "jazz", label: "Jazz" },
-  { id: "bossa", label: "Bossa nova" },
-  { id: "surpresa", label: "Surpresa" },
-];
+/** Feeling ids, in display order. */
+export const FEELINGS = [
+  "sadder",
+  "happier",
+  "tenser",
+  "calmer",
+  "brighter",
+  "dark",
+  "nostalgic",
+  "hopeful",
+  "dreamy",
+  "romantic",
+  "mysterious",
+  "epic",
+  "heavy",
+  "blues",
+  "jazz",
+  "bossa",
+  "surprise",
+] as const;
+export type FeelingId = (typeof FEELINGS)[number];
 
 export interface Substitution {
   chord: string;
   roman: string;
-  title: string;
-  why: string;
+  /**
+   * Text id of the suggestion, "<feeling>.<rule>" ("sadder.borrowedIv"): the UI words its title and
+   * explanation, which may mention the key's tonic.
+   */
+  id: string;
   inKey: boolean;
 }
 
@@ -358,23 +358,21 @@ interface SubCtx {
   q: string;
   kind: TriadKind;
   key: Key;
-  /** PT-BR tonic name ("Sol"). */
-  tonicPt: string;
 }
-type Txt = string | ((c: SubCtx) => string);
+type TextId = string | ((c: SubCtx) => string);
 interface SubRule {
   /** Offset from the selected chord's root ("chord") or from the key's tonic ("key"). */
   at: "chord" | "key";
   off: number;
   q: string | ((c: SubCtx) => string);
-  title: Txt;
-  why: Txt;
+  /** Rule id within its feeling (or a pick between ids, for wording that depends on the chord). */
+  id: TextId;
   only?: Mode;
   when?: (c: SubCtx) => boolean;
 }
 type RuleOpts = Pick<SubRule, "only" | "when">;
-const onChord = (off: number, q: SubRule["q"], title: Txt, why: Txt, o: RuleOpts = {}): SubRule => ({ at: "chord", off, q, title, why, ...o });
-const onKey = (off: number, q: SubRule["q"], title: Txt, why: Txt, o: RuleOpts = {}): SubRule => ({ at: "key", off, q, title, why, ...o });
+const onChord = (off: number, q: SubRule["q"], id: TextId, o: RuleOpts = {}): SubRule => ({ at: "chord", off, q, id, ...o });
+const onKey = (off: number, q: SubRule["q"], id: TextId, o: RuleOpts = {}): SubRule => ({ at: "key", off, q, id, ...o });
 const MAJ: RuleOpts = { only: "major" };
 const MIN: RuleOpts = { only: "minor" };
 const isMinorChord = (c: SubCtx): boolean => c.kind === "minor";
@@ -382,133 +380,117 @@ const isMajorChord = (c: SubCtx): boolean => c.kind === "major";
 const notMinorChord = (c: SubCtx): boolean => c.kind !== "minor" && c.kind !== "dim";
 const byThird = (maj: string, min: string) => (c: SubCtx): string => (c.kind === "minor" ? min : maj);
 
-const RULES: Record<string, SubRule[]> = {
-  triste: [
-    onChord(0, "m", "Versão menor", "Troca a 3ª maior pela menor: mesmo lugar, cor mais melancólica.", { when: notMinorChord }),
-    onChord(9, "m", "Relativa menor", "Mesmas notas quase todas, mas com centro menor: mais introspectivo.", { when: isMajorChord }),
-    onKey(5, "m", "iv menor emprestado", (c) => `Vem do ${c.tonicPt} menor. Clássico agridoce de balada.`, MAJ),
-    onKey(9, "m", "vi no lugar", "Leva o trecho para o lado menor do tom.", MAJ),
-    onKey(5, "m", "iv menor", "O iv do tom menor: clássico agridoce de balada.", MIN),
-    onKey(0, "m", "i no lugar", "Pousa na tônica menor: o ponto mais introspectivo do tom.", MIN),
-    onChord(0, "m7", "Menor com 7ª", "A 7ª deixa a tristeza mais macia, quase resignada.", { when: isMinorChord }),
+const RULES: Record<FeelingId, SubRule[]> = {
+  sadder: [
+    onChord(0, "m", "minorVersion", { when: notMinorChord }),
+    onChord(9, "m", "relativeMinor", { when: isMajorChord }),
+    onKey(5, "m", "borrowedIv", MAJ),
+    onKey(9, "m", "viInstead", MAJ),
+    onKey(5, "m", "minorIv", MIN),
+    onKey(0, "m", "iInstead", MIN),
+    onChord(0, "m7", "minorSeventh", { when: isMinorChord }),
   ],
-  alegre: [
-    onChord(0, "", "Versão maior", "Troca a 3ª menor pela maior: mesmo lugar, cor mais luminosa.", { when: isMinorChord }),
-    onChord(0, "6", "Com 6ª", "Doce e ensolarado, pop clássico.", { when: notMinorChord }),
-    onChord(0, byThird("add9", "madd9"), "Com 9ª", "Abre o acorde e deixa tudo mais leve."),
-    onKey(5, "", "IV no lugar", "Sai do drama e fica no “dia claro” do tom.", MAJ),
-    onKey(3, "", "bIII (relativo maior)", "Vai para o relativo maior: o céu abre sem sair do tom.", MIN),
-    onKey(5, "", "IV maior (dórico)", "O iv vira maior, emprestado do dórico: a música sorri.", MIN),
+  happier: [
+    onChord(0, "", "majorVersion", { when: isMinorChord }),
+    onChord(0, "6", "sixth", { when: notMinorChord }),
+    onChord(0, byThird("add9", "madd9"), "ninth"),
+    onKey(5, "", "IVInstead", MAJ),
+    onKey(3, "", "relativeMajor", MIN),
+    onKey(5, "", "dorianIV", MIN),
   ],
-  tensao: [
-    onChord(
-      0,
-      "7",
-      (c) => (c.kind === "minor" ? "Vira dominante (7)" : "Com 7ª"),
-      (c) =>
-        c.kind === "minor"
-          ? "3ª maior e 7ª menor: cria vontade de andar para o próximo acorde."
-          : "A 7ª menor cria vontade de andar para o próximo acorde.",
-      { when: (c) => c.kind !== "dim" },
-    ),
-    onChord(0, "7sus4", "Suspenso com 7ª", "Segura a resolução: fica no ar antes de cair."),
-    onKey(11, "dim", "vii° no lugar", "Faz o papel do V sem a fundamental: mais instável, pede resolução."),
-    onKey(7, "7", "V7 no lugar", "A dominante com 7ª: a maior tensão do tom, pede a volta para casa.", MAJ),
-    onKey(7, "7", "V7 (menor harmônica)", "O V maior com 7ª puxa com força de volta para a tônica menor.", MIN),
+  tenser: [
+    onChord(0, "7", byThird("seventh", "dominant"), { when: (c) => c.kind !== "dim" }),
+    onChord(0, "7sus4", "sus7"),
+    onKey(11, "dim", "viiDim"),
+    onKey(7, "7", "V7", MAJ),
+    onKey(7, "7", "V7harmonic", MIN),
   ],
-  calmo: [
-    onChord(0, "sus2", "sus2", "Sem a tensão da terça: tranquilo."),
-    onKey(0, "maj7", "Imaj7", "Repouso total, macio.", MAJ),
-    onKey(4, "m7", "iii7", "Suave, sem pressa.", MAJ),
-    onKey(0, "m7", "i7", "Repouso macio na tônica menor.", MIN),
-    onKey(3, "maj7", "bIIImaj7", "Suave e aberto, sem pressa.", MIN),
+  calmer: [
+    onChord(0, "sus2", "sus2"),
+    onKey(0, "maj7", "Imaj7", MAJ),
+    onKey(4, "m7", "iii7", MAJ),
+    onKey(0, "m7", "i7", MIN),
+    onKey(3, "maj7", "bIIImaj7", MIN),
   ],
-  brilho: [
-    onChord(0, "sus2", "Sem terça (sus2)", "Nem maior nem menor: aberto, moderno, “indie”."),
-    onChord(0, byThird("add9", "madd9"), "Com 9ª", "Adiciona brilho sem mudar a função do acorde."),
-    onKey(2, "", "II maior (cor lídia)", "Empresta do modo lídio: soa sonhador, flutuante.", MAJ),
-    onKey(5, "", "IV maior (cor dórica)", "Empresta do modo dórico: o iv vira maior e a cor clareia.", MIN),
+  brighter: [
+    onChord(0, "sus2", "sus2"),
+    onChord(0, byThird("add9", "madd9"), "ninth"),
+    onKey(2, "", "lydianII", MAJ),
+    onKey(5, "", "dorianIV", MIN),
   ],
-  sombrio: [
-    onKey(1, "", "bII (frígio)", "Meio tom acima da tônica: drama, sombra."),
-    onChord(0, "dim", "Diminuto", "Tira o chão: soa ameaçador."),
-    onKey(8, "m", "bvi menor", "Escuro, de trilha de suspense."),
+  dark: [
+    onKey(1, "", "phrygianII"),
+    onChord(0, "dim", "dim"),
+    onKey(8, "m", "bvi"),
   ],
-  nostalgico: [
-    onKey(5, "m", "iv menor", "O maior que vira menor: saudade pura.", MAJ),
-    onKey(5, "m6", "iv com 6ª", "O iv com a 6ª maior do dórico: saudade com um raio de luz.", MIN),
-    onChord(0, byThird("maj7", "m7"), (c) => (c.kind === "minor" ? "Com 7ª" : "Com 7ª maior"), "Doce e saudoso, cara de fim de tarde."),
-    onKey(8, "maj7", "bVImaj7", "Memória distante, comum em baladas."),
+  nostalgic: [
+    onKey(5, "m", "minorIv", MAJ),
+    onKey(5, "m6", "iv6", MIN),
+    onChord(0, byThird("maj7", "m7"), byThird("majorSeventh", "minorSeventh")),
+    onKey(8, "maj7", "bVImaj7"),
   ],
-  esperancoso: [
-    onKey(5, "add9", "IVadd9", "Abre como um nascer do sol.", MAJ),
-    onKey(3, "add9", "bIIIadd9", "O relativo maior com 9ª: abre como um nascer do sol.", MIN),
-    onKey(10, "", "bVII", "Levanta, sensação de “vai dar certo”."),
-    onChord(0, "sus4", "sus4 que resolve", "Segura e solta: alívio."),
+  hopeful: [
+    onKey(5, "add9", "IVadd9", MAJ),
+    onKey(3, "add9", "bIIIadd9", MIN),
+    onKey(10, "", "bVII"),
+    onChord(0, "sus4", "sus4"),
   ],
-  sonhador: [
-    onKey(2, "", "II maior (lídio)", "A 4ª aumentada tira o chão: flutua.", MAJ),
-    onKey(5, "", "IV maior (dórico)", "A 6ª maior do dórico clareia o menor: flutua.", MIN),
-    onChord(0, "sus2", "sus2", "Sem terça: etéreo, aberto."),
-    onKey(4, "m7", "iii7", "Suave e nebuloso.", MAJ),
-    onKey(3, "maj7", "bIIImaj7", "Suave e nebuloso.", MIN),
+  dreamy: [
+    onKey(2, "", "lydianII", MAJ),
+    onKey(5, "", "dorianIV", MIN),
+    onChord(0, "sus2", "sus2"),
+    onKey(4, "m7", "iii7", MAJ),
+    onKey(3, "maj7", "bIIImaj7", MIN),
   ],
-  romantico: [
-    onChord(0, byThird("maj7", "m7"), (c) => (c.kind === "minor" ? "Menor com 7ª" : "Com 7ª maior"), "Aveludado, de canção de amor."),
-    onKey(9, "m7", "vi7", "Íntimo, “olhos nos olhos”.", MAJ),
-    onKey(3, "maj7", "bIIImaj7", "O relativo maior com 7ª maior: íntimo, “olhos nos olhos”.", MIN),
-    onKey(4, "7", "III7 (V do vi)", "Puxa para o vi: clássico de bolero e balada.", MAJ),
-    onKey(7, "7", "V7 (menor harmônica)", "Puxa de volta para a tônica: clássico de bolero e tango.", MIN),
+  romantic: [
+    onChord(0, byThird("maj7", "m7"), byThird("majorSeventh", "minorSeventh")),
+    onKey(9, "m7", "vi7", MAJ),
+    onKey(3, "maj7", "bIIImaj7", MIN),
+    onKey(4, "7", "III7", MAJ),
+    onKey(7, "7", "V7", MIN),
   ],
-  misterioso: [
-    onChord(0, "sus4", "sus4", "Não resolve: deixa uma pergunta no ar."),
-    onChord(0, "aug", "Aumentado", "Estranho, de suspense."),
-    onKey(3, "m", "biii menor", "Fora do lugar esperado: enigmático.", MAJ),
-    onKey(11, "dim7", "vii°7", "Diminuto simétrico: ninguém sabe para onde vai.", MIN),
+  mysterious: [
+    onChord(0, "sus4", "sus4"),
+    onChord(0, "aug", "aug"),
+    onKey(3, "m", "biii", MAJ),
+    onKey(11, "dim7", "viiDim7", MIN),
   ],
-  epico: [
-    onKey(10, "", "bVII emprestado", "Do modo mixolídio/menor: rock, épico, “vitória”.", MAJ),
-    onKey(8, "", "bVI emprestado", "Grandioso, de trilha sonora. Ótimo antes do bVII → I.", MAJ),
-    onKey(3, "", "bIII emprestado", "Outro empréstimo do menor: grandioso, de hino.", MAJ),
-    onKey(10, "", "bVII", "O VII do menor natural: rock, épico, “vitória”.", MIN),
-    onKey(8, "", "bVI", "Grandioso, de trilha sonora. Ótimo antes do bVII → i.", MIN),
-    onKey(0, "", "I maior (picardia)", "Troca a tônica menor pela maior: soa como vitória.", MIN),
+  epic: [
+    onKey(10, "", "bVIIBorrowed", MAJ),
+    onKey(8, "", "bVIBorrowed", MAJ),
+    onKey(3, "", "bIIIBorrowed", MAJ),
+    onKey(10, "", "bVII", MIN),
+    onKey(8, "", "bVI", MIN),
+    onKey(0, "", "picardy", MIN),
   ],
-  pesado: [
-    onChord(0, "5", "Power chord", "Só fundamental e 5ª: direto, pede distorção."),
-    onKey(1, "5", "bII5", "Meio tom acima: metal."),
-    onKey(3, "5", "bIII5", "Riff de rock pesado."),
+  heavy: [
+    onChord(0, "5", "powerChord"),
+    onKey(1, "5", "bII5"),
+    onKey(3, "5", "bIII5"),
   ],
   blues: [
-    onChord(0, "7", "Dominante (7)", "No blues todo acorde vira dominante."),
-    onKey(5, "7", "IV7", "O IV com 7ª: puro blues.", MAJ),
-    onKey(5, "m7", "iv7", "O iv com 7ª: o blues menor.", MIN),
-    onChord(0, "7#9", "7(#9)", "O acorde “Hendrix”: sujo e pesado."),
+    onChord(0, "7", "dominant"),
+    onKey(5, "7", "IV7", MAJ),
+    onKey(5, "m7", "iv7", MIN),
+    onChord(0, "7#9", "hendrix"),
   ],
   jazz: [
-    onChord(
-      0,
-      (c) => (c.kind === "minor" ? "m9" : isDiatonic(spell(c.r) + "maj7", c.key) ? "maj9" : "9"),
-      "Com 9ª",
-      "Cor de jazz e soul sem mudar a função.",
-    ),
-    onKey(2, "m7", "ii7 (preparação)", "Troca a força do V pela suavidade do ii7: cara de jazz.", MAJ),
-    onKey(2, "m7b5", "iiø (preparação)", "Prepara o V como no jazz menor: iiø – V – i.", MIN),
-    onChord(0, "13", "Com 13ª", "Cheio de cor, bem sofisticado.", { when: notMinorChord }),
+    onChord(0, (c) => (c.kind === "minor" ? "m9" : isDiatonic(spell(c.r) + "maj7", c.key) ? "maj9" : "9"), "ninth"),
+    onKey(2, "m7", "ii7", MAJ),
+    onKey(2, "m7b5", "iiHalfDim", MIN),
+    onChord(0, "13", "thirteenth", { when: notMinorChord }),
   ],
   bossa: [
-    onChord(0, byThird("6/9", "m6"), byThird("6/9", "m6"), (c) =>
-      c.kind === "minor" ? "Menor com 6ª: cor típica da bossa, macia." : "Assinatura da bossa nova: macio e aberto.",
-    ),
-    onChord(0, byThird("9", "m9"), byThird("7(9)", "m7(9)"), "Balanço de samba e bossa."),
-    onKey(11, "m7b5", "viiø (meio-diminuto)", "Passagem típica de bossa.", MAJ),
-    onKey(2, "m7b5", "iiø (meio-diminuto)", "Passagem típica de bossa em tom menor.", MIN),
+    onChord(0, byThird("6/9", "m6"), byThird("sixNine", "minorSixth")),
+    onChord(0, byThird("9", "m9"), byThird("ninth", "minorNinth")),
+    onKey(11, "m7b5", "viiHalfDim", MAJ),
+    onKey(2, "m7b5", "iiHalfDim", MIN),
   ],
-  surpresa: [
-    onChord(6, "7", "Substituto tritonal", "Divide as notas-guia com o original e resolve por meio tom."),
-    onChord(4, "", "Mediante cromática", "Salta uma 3ª maior: mudança de cor súbita, sem perder o chão."),
-    onKey(3, "", "bIII emprestado", "Virada inesperada, muito usada no pop e no rock.", MAJ),
-    onKey(1, "", "bII (napolitano)", "Virada inesperada: o acorde napolitano, meio tom acima da tônica.", MIN),
+  surprise: [
+    onChord(6, "7", "tritoneSub"),
+    onChord(4, "", "chromaticMediant"),
+    onKey(3, "", "bIIIBorrowed", MAJ),
+    onKey(1, "", "neapolitan", MIN),
   ],
 };
 
@@ -518,9 +500,9 @@ const RULES: Record<string, SubRule[]> = {
  */
 export function substitutions(chordName: string, key: Key, feelingId: string): Substitution[] {
   const p = parseChordLoose(chordName);
-  const rules = RULES[feelingId];
+  const rules = (RULES as Record<string, SubRule[] | undefined>)[feelingId];
   if (!p || !rules) return [];
-  const ctx: SubCtx = { r: p.root, q: p.quality, kind: triadKind(p.quality), key, tonicPt: notePt(keyTonicName(key)) };
+  const ctx: SubCtx = { r: p.root, q: p.quality, kind: triadKind(p.quality), key };
   const norm = chordName.trim().replace(/♯/g, "#").replace(/♭/g, "b");
   const typed = parseNotePrefix(norm);
   const rootText =
@@ -541,8 +523,7 @@ export function substitutions(chordName: string, key: Key, feelingId: string): S
     out.push({
       chord,
       roman: romanNumeral(chord, key),
-      title: typeof rule.title === "function" ? rule.title(ctx) : rule.title,
-      why: typeof rule.why === "function" ? rule.why(ctx) : rule.why,
+      id: `${feelingId}.${typeof rule.id === "function" ? rule.id(ctx) : rule.id}`,
       inKey: isDiatonic(chord, key),
     });
   }
@@ -552,94 +533,49 @@ export function substitutions(chordName: string, key: Key, feelingId: string): S
 // ─── Modes (brightness) ──────────────────────────────────────────────────────
 
 export interface ModeInfo {
+  /** Stable id ("lydian"…): the UI words the mode's name, mood and tip from it. */
   id: string;
-  name: string;
-  short: string;
   intervals: number[];
-  mood: string;
-  tip: string;
 }
 
 /** Bright → dark. */
 export const MODES: ModeInfo[] = [
-  {
-    id: "lydian",
-    name: "Lídio",
-    short: "Líd",
-    intervals: [0, 2, 4, 6, 7, 9, 11],
-    mood: "sonhador, flutuante",
-    tip: "A nota que define é a 4ª aumentada. O acorde-assinatura é o II maior: experimente trocar o IV por ele.",
-  },
-  {
-    id: "ionian",
-    name: "Jônio (maior)",
-    short: "Maior",
-    intervals: [0, 2, 4, 5, 7, 9, 11],
-    mood: "alegre, resolvido",
-    tip: "O tom maior “normal”, a referência: tudo resolve na tônica.",
-  },
-  {
-    id: "mixolydian",
-    name: "Mixolídio",
-    short: "Mixo",
-    intervals: [0, 2, 4, 5, 7, 9, 10],
-    mood: "solar, rock, despreocupado",
-    tip: "A 7ª abaixa meio tom: o V vira menor e a resolução fica menos “obrigatória”. Muito usado no rock.",
-  },
-  {
-    id: "dorian",
-    name: "Dórico",
-    short: "Dór",
-    intervals: [0, 2, 3, 5, 7, 9, 10],
-    mood: "melancólico com esperança",
-    tip: "Menor, mas o IV continua maior. Soa triste e com groove ao mesmo tempo.",
-  },
-  {
-    id: "aeolian",
-    name: "Eólio (menor)",
-    short: "Menor",
-    intervals: [0, 2, 3, 5, 7, 8, 10],
-    mood: "triste, introspectivo",
-    tip: "O tom menor natural: tudo escurece, iv e v ficam menores.",
-  },
-  {
-    id: "phrygian",
-    name: "Frígio",
-    short: "Frí",
-    intervals: [0, 1, 3, 5, 7, 8, 10],
-    mood: "sombrio, tenso, flamenco",
-    tip: "A 2ª menor dá o sabor espanhol/metal. O V vira diminuto.",
-  },
-  {
-    id: "locrian",
-    name: "Lócrio",
-    short: "Lóc",
-    intervals: [0, 1, 3, 5, 6, 8, 10],
-    mood: "instável, inquietante",
-    tip: "O próprio I é diminuto: não tem casa firme. Use como cor, raramente como base.",
-  },
+  { id: "lydian", intervals: [0, 2, 4, 6, 7, 9, 11] },
+  { id: "ionian", intervals: [0, 2, 4, 5, 7, 9, 11] },
+  { id: "mixolydian", intervals: [0, 2, 4, 5, 7, 9, 10] },
+  { id: "dorian", intervals: [0, 2, 3, 5, 7, 9, 10] },
+  { id: "aeolian", intervals: [0, 2, 3, 5, 7, 8, 10] },
+  { id: "phrygian", intervals: [0, 1, 3, 5, 7, 8, 10] },
+  { id: "locrian", intervals: [0, 1, 3, 5, 6, 8, 10] },
 ];
 
-/** Index in MODES of the key's own mode (Jônio for major, Eólio for minor). */
+/** Index in MODES of the key's own mode (Ionian for major, Aeolian for minor). */
 export function modeIndexOf(key: Key): number {
   return key.mode === "minor" ? 4 : 1;
 }
 
-/** The mode's tip with the key's actual notes filled in ("…4ª aumentada (C#)…" for G). */
-export function modeTip(key: Key, modeIndex: number): string {
+/**
+ * The key's actual notes that the mode's tip mentions, spelled for the key (G Lydian →
+ * { raised4: "C#", II: "A", IV: "C" }). {} for modes whose tip names no notes (Ionian, Aeolian, Locrian).
+ * - lydian: raised4 (the defining #4), II (the signature major II), IV (the chord it replaces)
+ * - mixolydian: from → to (the 7th lowered a half step)
+ * - dorian: IV (the major IV)
+ * - phrygian: flat2 (the minor 2nd)
+ */
+export function modeTipNotes(key: Key, modeIndex: number): Record<string, string> {
   const L = tonicLetter(key);
   const n = (iv: number, deg: number): string => letterSpell(L + deg, key.tonic + iv, key, true);
   switch (modeIndex) {
     case 0:
-      return `A nota que define é a 4ª aumentada (${n(6, 3)}). O acorde-assinatura é o II maior (${n(2, 1)}): experimente trocar o ${n(5, 3)} por ${n(2, 1)}.`;
+      return { raised4: n(6, 3), II: n(2, 1), IV: n(5, 3) };
     case 2:
-      return `A 7ª abaixa (${n(11, 6)}→${n(10, 6)}): o V vira menor e a resolução fica menos “obrigatória”. Muito usado no rock.`;
+      return { from: n(11, 6), to: n(10, 6) };
     case 3:
-      return `Menor, mas o IV continua maior (${n(5, 3)}). Soa triste e com groove ao mesmo tempo.`;
+      return { IV: n(5, 3) };
     case 5:
-      return `A 2ª menor (${n(1, 1)}) dá o sabor espanhol/metal. O V vira diminuto.`;
+      return { flat2: n(1, 1) };
     default:
-      return MODES[modeIndex]?.tip ?? "";
+      return {};
   }
 }
 
@@ -714,27 +650,69 @@ export function modeScale(key: Key, modeIndex: number): Array<{ note: string; ch
 
 // ─── Progression mood ────────────────────────────────────────────────────────
 
+export type MoodTag =
+  | "pop"
+  | "optimistic"
+  | "emotional"
+  | "melancholic"
+  | "epic"
+  | "rock"
+  | "fifties"
+  | "nostalgic"
+  | "sweet"
+  | "jazz"
+  | "circular"
+  | "sophisticated"
+  | "resolved"
+  | "dramatic"
+  | "cadence"
+  | "satisfying"
+  | "classic"
+  | "dark"
+  | "heroic"
+  | "soundtrack"
+  | "minor"
+  | "sad"
+  | "introspective"
+  | "folk"
+  | "blues"
+  | "groove"
+  | "rockAndRoll"
+  | "bright"
+  | "suspended"
+  | "open"
+  | "colorful"
+  | "tense"
+  | "calm";
+
 export interface ProgressionMood {
-  tags: string[];
-  text: string;
-  /** Matched pattern ("I–V–vi–IV"…) or null for the generic description. */
+  /** Mood tag ids, at most 4. */
+  tags: MoodTag[];
+  /** Id of the matched pattern ("popAxis", "blues12"…), or null for the generic description. */
   pattern: string | null;
+  /** The matched pattern's numerals ("I–V–vi–IV"); null for the blues and when no pattern matched. */
+  numerals: string | null;
+  /**
+   * When no pattern matched: the functions the progression starts and ends on and how many of its
+   * chords are outside the key. null when a pattern matched or there are no chords.
+   */
+  generic: { start: HarmonicFunction; end: HarmonicFunction; borrowed: number } | null;
 }
 
-const PATTERNS: Array<{ seq: string[]; tags: string[]; text: string }> = [
-  { seq: ["I", "V", "vi", "IV"], tags: ["pop", "otimista", "emotivo"], text: "A progressão de mil hits do pop: alegre, mas com uma pontada de emoção no vi." },
-  { seq: ["vi", "IV", "I", "V"], tags: ["pop", "melancólico", "épico"], text: "Os mesmos acordes do I–V–vi–IV começando no vi: mais melancólico e grandioso." },
-  { seq: ["i", "bVI", "bIII", "bVII"], tags: ["melancólico", "épico", "rock"], text: "O lado menor dos “quatro acordes do pop”: melancólico e épico, cara de rock alternativo." },
-  { seq: ["I", "vi", "IV", "V"], tags: ["anos 50", "nostálgico", "doce"], text: "A progressão “doo-wop” dos anos 50: doce, nostálgica e romântica." },
-  { seq: ["I", "vi", "ii", "V"], tags: ["jazz", "nostálgico", "circular"], text: "O turnaround clássico: gira em círculo e sempre volta para o I com suavidade." },
-  { seq: ["ii", "V", "I"], tags: ["jazz", "sofisticado", "resolvido"], text: "A cadência do jazz e da bossa: prepara, tensiona e resolve com suavidade." },
-  { seq: ["ii", "V", "i"], tags: ["jazz", "dramático", "resolvido"], text: "O ii–V–i menor: cadência de jazz e bolero, tensa até resolver no i." },
-  { seq: ["IV", "V", "I"], tags: ["resolvido", "cadência", "satisfatório"], text: "Cadência perfeita: afasta, tensiona e chega em casa. Soa como um final." },
-  { seq: ["I", "IV", "V"], tags: ["clássico", "resolvido", "otimista"], text: "A base mais clássica do rock e do folk: sai de casa, se afasta e volta com força." },
-  { seq: ["i", "bVII", "bVI"], tags: ["épico", "sombrio", "rock"], text: "Descida pelo menor natural: épica e dramática, comum no rock e em trilhas." },
-  { seq: ["i", "bVI", "bVII"], tags: ["épico", "heroico", "trilha"], text: "Sobe do bVI ao bVII e volta ao i: heroico, de trilha sonora." },
-  { seq: ["i", "iv", "V"], tags: ["dramático", "clássico", "menor"], text: "Menor com V maior: drama clássico, a tensão volta com força para o i." },
-  { seq: ["i", "iv", "v"], tags: ["triste", "introspectivo", "folk"], text: "Tudo menor: soa melancólico e introspectivo, sem a força do V maior." },
+const PATTERNS: Array<{ id: string; seq: string[]; tags: MoodTag[] }> = [
+  { id: "popAxis", seq: ["I", "V", "vi", "IV"], tags: ["pop", "optimistic", "emotional"] },
+  { id: "popAxisFromVi", seq: ["vi", "IV", "I", "V"], tags: ["pop", "melancholic", "epic"] },
+  { id: "popAxisMinor", seq: ["i", "bVI", "bIII", "bVII"], tags: ["melancholic", "epic", "rock"] },
+  { id: "doowop", seq: ["I", "vi", "IV", "V"], tags: ["fifties", "nostalgic", "sweet"] },
+  { id: "turnaround", seq: ["I", "vi", "ii", "V"], tags: ["jazz", "nostalgic", "circular"] },
+  { id: "twoFiveOne", seq: ["ii", "V", "I"], tags: ["jazz", "sophisticated", "resolved"] },
+  { id: "twoFiveOneMinor", seq: ["ii", "V", "i"], tags: ["jazz", "dramatic", "resolved"] },
+  { id: "perfectCadence", seq: ["IV", "V", "I"], tags: ["resolved", "cadence", "satisfying"] },
+  { id: "oneFourFive", seq: ["I", "IV", "V"], tags: ["classic", "resolved", "optimistic"] },
+  { id: "minorDescent", seq: ["i", "bVII", "bVI"], tags: ["epic", "dark", "rock"] },
+  { id: "minorRise", seq: ["i", "bVI", "bVII"], tags: ["epic", "heroic", "soundtrack"] },
+  { id: "minorDrama", seq: ["i", "iv", "V"], tags: ["dramatic", "classic", "minor"] },
+  { id: "allMinor", seq: ["i", "iv", "v"], tags: ["sad", "introspective", "folk"] },
 ];
 
 const join = (seq: string[]): string => seq.join("–");
@@ -749,10 +727,10 @@ function containsRun(seq: string[], run: string[], cyclic: boolean): boolean {
   return false;
 }
 
-/** Short PT-BR mood tags + one explanatory sentence for a progression in a key. */
+/** Mood tags plus a known pattern (or the data for a generic description) for a progression in a key. */
 export function progressionMood(chords: string[], key: Key): ProgressionMood {
   const valid = chords.filter((c) => parseChordLoose(c) !== null);
-  if (!valid.length) return { tags: [], text: "Adicione acordes para ver a cara da progressão.", pattern: null };
+  if (!valid.length) return { tags: [], pattern: null, numerals: null, generic: null };
   const romans = valid.map((c) => romanCore(c, key));
   const cores = deriveProgression(romans);
   const seqAll: string[] = [];
@@ -769,11 +747,7 @@ export function progressionMood(chords: string[], key: Key): ProgressionMood {
     (containsRun(seqAll, ["I", "IV", "I", "V"], false) || containsRun(seqAll, ["V", "IV", "I"], false)) &&
     (dom7 >= 1 || containsRun(seqAll, ["I", "IV", "I", "V", "IV", "I"], false))
   ) {
-    return {
-      tags: ["blues", "groove", "rock’n’roll"],
-      text: "Cara de blues de 12 compassos: I, IV e V se revezando, de preferência com 7ª.",
-      pattern: "12 compassos",
-    };
+    return { tags: ["blues", "groove", "rockAndRoll"], pattern: "blues12", numerals: null, generic: null };
   }
 
   const passes: Array<(seq: string[]) => boolean> = [
@@ -784,7 +758,7 @@ export function progressionMood(chords: string[], key: Key): ProgressionMood {
   ];
   for (const pass of passes) {
     const hit = PATTERNS.find((pt) => pass(pt.seq));
-    if (hit) return { tags: hit.tags, text: hit.text, pattern: join(hit.seq) };
+    if (hit) return { tags: hit.tags, pattern: hit.id, numerals: join(hit.seq), generic: null };
   }
 
   // Generic description from the harmonic functions.
@@ -793,28 +767,39 @@ export function progressionMood(chords: string[], key: Key): ProgressionMood {
   const last = fns[fns.length - 1];
   const borrowed = fns.filter((f) => f === "borrowed").length;
   const dShare = fns.filter((f) => f === "D").length / fns.length;
-  const tags: string[] = [key.mode === "minor" ? "melancólico" : "luminoso"];
-  if (last === "T") tags.push("resolvido");
-  else if (last === "D") tags.push("em suspense");
-  else tags.push("aberto");
-  if (borrowed) tags.push("colorido");
-  if (dShare >= 0.4) tags.push("tenso");
-  else if (!fns.includes("D")) tags.push("calmo");
-  const START: Record<HarmonicFunction, string> = { T: "no repouso", SD: "no afastamento", D: "na tensão", borrowed: "fora do tom" };
-  const END: Record<HarmonicFunction, string> = {
-    T: "termina em repouso, soando resolvida",
-    SD: "termina no afastamento, soando aberta e em movimento",
-    D: "termina na tensão, pedindo para voltar para casa",
-    borrowed: "termina fora do tom, soando inesperada",
-  };
-  const extra = borrowed ? `, com ${borrowed} acorde${borrowed > 1 ? "s" : ""} de fora do tom dando cor` : "";
-  return { tags: tags.slice(0, 4), text: `Começa ${START[first]} e ${END[last]}${extra}.`, pattern: null };
+  const tags: MoodTag[] = [key.mode === "minor" ? "melancholic" : "bright"];
+  if (last === "T") tags.push("resolved");
+  else if (last === "D") tags.push("suspended");
+  else tags.push("open");
+  if (borrowed) tags.push("colorful");
+  if (dShare >= 0.4) tags.push("tense");
+  else if (!fns.includes("D")) tags.push("calm");
+  return { tags: tags.slice(0, 4), pattern: null, numerals: null, generic: { start: first, end: last, borrowed } };
 }
 
 // ─── Scales & circle of fifths ───────────────────────────────────────────────
 
-/** Scales to improvise over the key, PT-BR ("G maior pentatônica", "E menor pentatônica", "G maior (jônio)"…). */
-export function scaleSuggestions(key: Key, chords: string[] = []): string[] {
+export type ScaleKind =
+  | "majorPentatonic"
+  | "minorPentatonic"
+  | "ionian"
+  | "mixolydian"
+  | "lydian"
+  | "aeolian"
+  | "dorian"
+  | "harmonicMinor"
+  | "blues";
+
+export interface ScaleSuggestion {
+  /** Root note, spelled for the key ("G", "Bb"). */
+  root: string;
+  kind: ScaleKind;
+  /** The progression's chord that suggests this scale (the bVII for Mixolydian…), when there is one. */
+  because?: string;
+}
+
+/** Scales to improvise over the key (G major pentatonic, E minor pentatonic, G major / Ionian…), best first. */
+export function scaleSuggestions(key: Key, chords: string[] = []): ScaleSuggestion[] {
   const T = keyTonicName(key);
   const parsed = chords.map((c) => ({ c, p: parseChordLoose(c) }));
   const find = (interval: number, kind: TriadKind): string | null => {
@@ -822,23 +807,23 @@ export function scaleSuggestions(key: Key, chords: string[] = []): string[] {
     return hit ? hit.c : null;
   };
   const dom7 = parsed.filter((x) => x.p && ["7", "9", "13", "7#9"].includes(x.p.quality)).length;
-  const out: string[] = [];
+  const out: ScaleSuggestion[] = [];
   if (key.mode === "major") {
     const rel = spellInKey(key.tonic + 9, key);
-    out.push(`${T} maior pentatônica`, `${rel} menor pentatônica`, `${T} maior (jônio)`);
+    out.push({ root: T, kind: "majorPentatonic" }, { root: rel, kind: "minorPentatonic" }, { root: T, kind: "ionian" });
     const bVII = find(10, "major");
-    if (bVII) out.push(`${T} mixolídio (por causa do ${bVII})`);
+    if (bVII) out.push({ root: T, kind: "mixolydian", because: bVII });
     const II = parsed.find((x) => x.p && mod12(x.p.root - key.tonic) === 2 && triadKind(x.p.quality) === "major" && !hasSeventh(x.p.quality));
-    if (II) out.push(`${T} lídio (por causa do ${II.c})`);
+    if (II) out.push({ root: T, kind: "lydian", because: II.c });
   } else {
     const rel = spellInKey(key.tonic + 3, key);
-    out.push(`${T} menor pentatônica`, `${rel} maior pentatônica`, `${T} menor natural (eólio)`);
+    out.push({ root: T, kind: "minorPentatonic" }, { root: rel, kind: "majorPentatonic" }, { root: T, kind: "aeolian" });
     const IV = find(5, "major");
-    if (IV) out.push(`${T} dórico (por causa do ${IV})`);
+    if (IV) out.push({ root: T, kind: "dorian", because: IV });
     const V = find(7, "major");
-    if (V) out.push(`${T} menor harmônica (por causa do ${V})`);
+    if (V) out.push({ root: T, kind: "harmonicMinor", because: V });
   }
-  if (dom7 >= 2) out.push(`${T} blues`);
+  if (dom7 >= 2) out.push({ root: T, kind: "blues" });
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { t } from "i18next";
 import { Toast } from "toastify-react-native";
 
 const showError = (text1: string, text2: string) => {
@@ -8,21 +9,21 @@ const showError = (text1: string, text2: string) => {
 export const analysesToast = {
 	error: {
 		get: (error: string) =>
-			showError(error, "Não foi possível carregar as análises. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.loadList")),
 		getbyId: (error: string) =>
-			showError(error, "Não foi possível carregar a análise. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.load")),
 		post: (error: string) =>
-			showError(error, "Não foi possível criar a análise. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.create")),
 		put: (error: string) =>
-			showError(error, "Não foi possível atualizar a análise. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.update")),
 		patch: (error: string) =>
-			showError(error, "Não foi possível atualizar a análise. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.update")),
 		delete: (error: string) =>
-			showError(error, "Não foi possível excluir a análise. Tente novamente mais tarde."),
+			showError(error, t("app.toasts.analyses.delete")),
 	},
 	success: {
-		post: () => Toast.show({ type: "default", text1: "Análise criada com sucesso" }),
-		put: () => Toast.show({ type: "default", text1: "Análise atualizada com sucesso" }),
-		delete: () => Toast.show({ type: "default", text1: "Análise excluída com sucesso" }),
+		post: () => Toast.show({ type: "default", text1: t("app.toasts.analyses.created") }),
+		put: () => Toast.show({ type: "default", text1: t("app.toasts.analyses.updated") }),
+		delete: () => Toast.show({ type: "default", text1: t("app.toasts.analyses.deleted") }),
 	},
 };

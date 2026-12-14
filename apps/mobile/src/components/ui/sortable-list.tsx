@@ -8,6 +8,7 @@
  */
 import { colors } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type StyleProp, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -105,6 +106,7 @@ function SortableRow({
   onDragChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const top = useSharedValue(initialIndex * step);
   const startTop = useSharedValue(0);
   const active = useSharedValue(false);
@@ -174,7 +176,7 @@ function SortableRow({
         <GestureDetector gesture={pan}>
           <View
             hitSlop={8}
-            accessibilityLabel="Arrastar para reordenar"
+            accessibilityLabel={t("app.sortable.dragHandle")}
             style={{ width: 44, height: "100%", alignItems: "center", justifyContent: "center" }}
           >
             <Ionicons name="reorder-two" size={22} color={dragging ? colors.accent : colors.meta2} />

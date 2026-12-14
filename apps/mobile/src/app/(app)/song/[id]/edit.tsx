@@ -171,7 +171,7 @@ function Editor({
           <View style={styles.editingRow}>
             <View style={styles.editingDot} />
             <Text style={styles.editingText}>
-              {saveError ? t("lyrics.saveError") : "letra como texto"}
+              {saveError ? t("lyrics.saveError") : t("sheet.editText.mode")}
             </Text>
           </View>
           <Pressable onPress={save} hitSlop={10}>

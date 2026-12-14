@@ -1,8 +1,9 @@
+import { t } from "i18next";
 import { Toast } from "toastify-react-native";
 
 export const userToast = {
 	success: {
-		update: () => Toast.show({ type: "default", text1: "Perfil atualizado com sucesso" }),
+		update: () => Toast.show({ type: "default", text1: t("app.toasts.user.updated") }),
 	},
 	error: {
 		update: (error: string) => {
@@ -10,7 +11,7 @@ export const userToast = {
 			Toast.show({
 				type: "default",
 				text1: error,
-				text2: "Não foi possível atualizar o perfil. Tente novamente.",
+				text2: t("app.toasts.user.updateError"),
 				useModal: false,
 			});
 		},
@@ -18,8 +19,8 @@ export const userToast = {
 			Toast.hide();
 			Toast.show({
 				type: "default",
-				text1: "Permissão negada",
-				text2: "Permita o acesso à galeria para escolher uma foto.",
+				text1: t("app.toasts.user.permissionDenied"),
+				text2: t("app.toasts.user.galleryPermission"),
 				useModal: false,
 			});
 		},

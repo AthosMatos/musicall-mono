@@ -3,6 +3,7 @@ import AppDropDown from "@/components/ui/dropDown";
 import { CoverArt, formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/components/ui/ui";
 import { deleteMediaAsset, MediaAsset, Song, trashSong, useObject, useQuery, useRealm } from "@/db";
 import { ChordsPanel } from "@/features/chords/chords-panel";
+import { LyricsView } from "@/features/lyrics/lyrics-view";
 import { PaperView } from "@/features/sheet/paper-view";
 import { SheetView } from "@/features/sheet/sheet-view";
 import { TabsPanel } from "@/features/tabs/tabs-panel";
@@ -22,14 +23,16 @@ import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type Tab = "sheet" | "chords" | "tab" | "audio" | "images";
+type Tab = "lyrics" | "sheet" | "chords" | "tab" | "audio" | "images";
 
+/** i18n key of each tab's label. */
 const TAB_LABEL: Record<Tab, string> = {
-  sheet: "Folha",
-  chords: "Cifra",
-  tab: "Tab",
-  audio: "Áudios",
-  images: "Imagens",
+  lyrics: "song.tabLyrics",
+  sheet: "sheet.song.tabSheet",
+  chords: "song.tabChords",
+  tab: "song.tabTab",
+  audio: "song.tabAudio",
+  images: "song.tabImages",
 };
 
 function EmptyState({ label, action, onPress }: { label: string; action: string; onPress?: () => void }) {
@@ -84,10 +87,11 @@ export default function SongDetailScreen() {
 
   const audios = media.filter((m) => m.type === "audio");
   const images = media.filter((m) => m.type === "image");
-  const tabs: Tab[] = song.isSingle ? ["sheet", "chords", "tab", "audio", "images"] : ["sheet", "chords", "tab", "audio"];
+  const tabs: Tab[] = song.isSingle ? ["lyrics", "sheet", "chords", "tab", "audio", "images"] : ["lyrics", "sheet", "chords", "tab", "audio"];
   const tab = tabs.includes(activeTab) ? activeTab : "sheet";
   const tuning = TUNINGS.find((x) => x.id === (sheetPart?.tuningId ?? "standard"));
   const capo = sheetPart?.capo ?? 0;
+  const tuningName = t(`chordTools.tuning.${tuning?.id ?? "standard"}`);
 
   function confirmDeleteSong() {
     if (!song) return;
@@ -117,8 +121,8 @@ export default function SongDetailScreen() {
           <AppDropDown
             anchorSide="right"
             data={[
-              { label: "Editar música", icon: <Ionicons name="pencil" size={16} color={colors.ink3} />, onPress: () => setEditOpen(true) },
-              { label: "Editar letra como texto", icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push(`/song/${song.id}/edit`) },
+              { label: t("sheet.song.menuEditSong"), icon: <Ionicons name="pencil" size={16} color={colors.ink3} />, onPress: () => setEditOpen(true) },
+              { label: t("sheet.song.menuEditAsText"), icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push(`/song/${song.id}/edit`) },
               { label: t("song.menuDeleteSong"), icon: <Ionicons name="trash-outline" size={16} color={colors.highlight} />, textColor: colors.highlight, onPress: confirmDeleteSong },
             ]}
           >
@@ -130,39 +134,41 @@ export default function SongDetailScreen() {
         <View style={{ flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
           {song.key && <MetaChip>{t("song.keyChip", { key: song.key })}</MetaChip>}
           {song.bpm != null && <MetaChip>{t("song.bpmChip", { bpm: song.bpm })}</MetaChip>}
-          {capo > 0 && <MetaChip>{`Capo ${capo}`}</MetaChip>}
-          {tuning && tuning.id !== "standard" && <MetaChip>{tuning.name}</MetaChip>}
+          {capo > 0 && <MetaChip>{t("sheet.song.capo", { n: capo })}</MetaChip>}
+          {tuning && tuning.id !== "standard" && <MetaChip>{tuningName}</MetaChip>}
         </View>
       </View>
 
-      {/* tabs, spread across the width */}
-      <View style={styles.tabRow}>
+      {/* tabs, spread across the width; they scroll sideways when they don't fit */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.tabRow}>
         {tabs.map((key) => {
           const active = key === tab;
           return (
             <Pressable key={key} onPress={() => setActiveTab(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.tab, active && styles.tabActive]}>
-              <Text style={{ fontSize: 15, fontFamily: active ? fonts.uiSemiBold : fonts.ui, color: active ? colors.ink : colors.meta }}>{TAB_LABEL[key]}</Text>
+              <Text style={{ fontSize: 15, fontFamily: active ? fonts.uiSemiBold : fonts.ui, color: active ? colors.ink : colors.meta }}>{t(TAB_LABEL[key])}</Text>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+
+      {tab === "lyrics" && <LyricsView text={text} onEdit={() => router.push(`/song/${song.id}/lyrics-edit`)} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
 
       {tab === "sheet" && (
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingTop: 8 }}>
             <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }}>
               {[
-                { id: false, label: "Tela" },
-                { id: true, label: "Papel" },
+                { id: false, label: t("sheet.song.screen") },
+                { id: true, label: t("sheet.song.paper") },
               ].map((o) => (
-                <Pressable key={o.label} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
+                <Pressable key={String(o.id)} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
                   <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: paper === o.id ? colors.ink : colors.meta }}>{o.label}</Text>
                 </Pressable>
               ))}
             </View>
           </View>
           {paper ? (
-            <PaperView song={song} text={text} tuningLabel={[tuning?.name ?? "Padrão", capo ? `Capo ${capo}` : ""].filter(Boolean).join(" · ")} />
+            <PaperView song={song} text={text} tuningLabel={[tuningName, capo ? t("sheet.song.capo", { n: capo }) : ""].filter(Boolean).join(" · ")} />
           ) : (
             <SheetView songId={song.id} text={text} sheetPart={sheetPart} bpm={song.bpm} onEditAsText={() => router.push(`/song/${song.id}/edit`)} />
           )}
@@ -192,7 +198,7 @@ export default function SongDetailScreen() {
                       <Pressable
                         hitSlop={8}
                         onPress={() =>
-                          Alert.alert(asset.label, "Excluir este áudio?", [
+                          Alert.alert(asset.label, t("sheet.song.deleteAudio"), [
                             { text: t("common.cancel"), style: "cancel" },
                             { text: t("common.delete"), style: "destructive", onPress: () => deleteFile(deleteMediaAsset(realm, asset.id)) },
                           ])
@@ -228,9 +234,9 @@ export default function SongDetailScreen() {
                     <Pressable
                       key={asset.id}
                       onLongPress={() =>
-                        Alert.alert("Imagem", undefined, [
+                        Alert.alert(t("sheet.song.image"), undefined, [
                           { text: t("common.cancel"), style: "cancel" },
-                          { text: "Usar como capa", onPress: () => realm.write(() => (song.coverMediaId = asset.id)) },
+                          { text: t("sheet.song.useAsCover"), onPress: () => realm.write(() => (song.coverMediaId = asset.id)) },
                           { text: t("common.delete"), style: "destructive", onPress: () => deleteFile(deleteMediaAsset(realm, asset.id)) },
                         ])
                       }
@@ -267,8 +273,10 @@ const styles = StyleSheet.create({
   loadingText: { fontFamily: fonts.mono, color: colors.meta, padding: 24 },
   title: { flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 24, color: colors.ink, letterSpacing: -0.4 },
   tabRow: {
+    flexGrow: 1,
     flexDirection: "row",
     justifyContent: "space-between",
+    gap: 18,
     paddingHorizontal: 22,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
