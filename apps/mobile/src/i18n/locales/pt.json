@@ -263,7 +263,8 @@
       "moveRight": "Mover →",
       "remove": "Remover",
       "sectionType": "Tipo da seção",
-      "chordAtEnd": "Acorde no fim"
+      "chordAtEnd": "Acorde no fim",
+      "whatSection": "Que seção é esta?"
     },
     "picker": {
       "title": "Acorde sobre “{{word}}”",
@@ -359,6 +360,31 @@
       "hint": "+ seção",
       "title": "Nova seção: {{type}}",
       "placeholder": "Escreva as linhas da seção (opcional). Os acordes você coloca depois, segurando as palavras."
+    },
+    "add": {
+      "title": "Adicionar aqui",
+      "text": "Texto",
+      "chords": "Acordes",
+      "textTitle": "Letra · {{name}}",
+      "textPlaceholder": "Escreva as linhas. Os acordes você coloca depois, segurando as palavras.",
+      "textAdded": "Linhas adicionadas",
+      "emptyHint": "Toque para adicionar letra ou acordes"
+    },
+    "chordLine": {
+      "title": "Linha de acordes · {{name}}",
+      "add": "Adicionar linha",
+      "empty": "Os acordes que você tocar aparecem aqui",
+      "hint": "Toque nos acordes na ordem em que tocam. Segure um para ouvir. Ou digite: Am F C G",
+      "placeholder": "Filtrar ou digitar…",
+      "addTyped": "Adicionar os acordes digitados",
+      "removeA11y": "Tirar {{chord}}",
+      "added": "Linha de acordes: {{chords}}",
+      "removeTitle": "Apagar esta linha de acordes?",
+      "removed": "Linha de acordes apagada"
+    },
+    "unnamed": {
+      "chip": "SEM NOME · DEFINIR",
+      "a11y": "Definir que seção é esta"
     }
   },
   "chordTools": {

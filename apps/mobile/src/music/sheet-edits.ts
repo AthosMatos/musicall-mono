@@ -96,3 +96,45 @@ export function setLineEndChord(sheet: Sheet, ref: LineRef, chord: string): Shee
     endWord(l).chords = [{ at: 0, chord: name }];
   });
 }
+
+/** Index after a section's last non-blank line (where new lines go). */
+function endOf(sec: Section): number {
+  let i = sec.lines.length;
+  while (i > 0 && sec.lines[i - 1].kind === "blank") i--;
+  return i;
+}
+
+function editSection(sheet: Sheet, si: number, fn: (sec: Section) => void): Sheet {
+  if (!sheet.sections[si]) return sheet;
+  const sections = sheet.sections.slice();
+  const sec = clone(sections[si]);
+  fn(sec);
+  sections[si] = sec;
+  return { ...sheet, sections };
+}
+
+/** Adds lyric lines (no chords yet) at the end of a section. Empty lines are skipped. */
+export function appendLyricLines(sheet: Sheet, sectionIdx: number, lines: string[]): Sheet {
+  const add = lines.map((l) => l.trim()).filter(Boolean);
+  if (!add.length) return sheet;
+  return editSection(sheet, sectionIdx, (sec) => {
+    sec.lines.splice(endOf(sec), 0, ...add.map((l): LyricLine => ({ kind: "lyric", words: wordsOf(l) })));
+  });
+}
+
+/** Adds a line of chords only (e.g. an intro) at the end of a section: `[[Am-F-C-G]]`. */
+export function appendChordLine(sheet: Sheet, sectionIdx: number, chords: string[]): Sheet {
+  const tokens = chords.map((c) => c.replace(/[[\]\n;\s-]/g, "").trim()).filter(Boolean);
+  if (!tokens.length) return sheet;
+  return editSection(sheet, sectionIdx, (sec) => {
+    sec.lines.splice(endOf(sec), 0, { kind: "progression", prog: [tokens] });
+  });
+}
+
+/** Removes one line from a section. */
+export function removeLine(sheet: Sheet, ref: LineRef): Sheet {
+  if (!sheet.sections[ref.section]?.lines[ref.line]) return sheet;
+  return editSection(sheet, ref.section, (sec) => {
+    sec.lines.splice(ref.line, 1);
+  });
+}

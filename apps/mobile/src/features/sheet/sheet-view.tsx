@@ -41,7 +41,7 @@ import { router } from "expo-router";
 import { sectionName, sectionTypeName } from "@/i18n/labels";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { popIn } from "@/theme/motion";
@@ -52,7 +52,8 @@ import { Needle } from "@/features/playback/needle";
 import { TransportBar } from "@/features/playback/transport-bar";
 import { currentPlaybackId, playSequence, stopPlayback, usePlayback } from "@/media/playback";
 import { getTuning } from "@/music/notes";
-import { canMoveChordRight, insertSection, moveChordToLineEnd, setLineEndChord } from "@/music/sheet-edits";
+import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, setLineEndChord } from "@/music/sheet-edits";
+import { ChordLineBuilder } from "./chord-line-builder";
 import { scheduleOnRN } from "react-native-worklets";
 import { CHORD_COLOR, cycleOf, SECTION_COLOR } from "./sheet-theme";
 
@@ -60,6 +61,8 @@ type Menu =
   | { kind: "word"; ref: WordRef }
   | { kind: "chord"; ref: WordRef; chord: string }
   | { kind: "section"; section: number }
+  /** "Add here": text or chords at the end of a section. */
+  | { kind: "add"; section: number }
   | null;
 
 interface Selection {
@@ -106,6 +109,10 @@ export function SheetView({
   const [gapAt, setGapAt] = useState<number | null>(null);
   const [newSec, setNewSec] = useState<{ at: number; type: SectionType } | null>(null);
   const [newSecText, setNewSecText] = useState("");
+  // "Add here" at the end of a section: lyric lines, or a line of chords only.
+  const [addTextFor, setAddTextFor] = useState<number | null>(null);
+  const [addTextValue, setAddTextValue] = useState("");
+  const [chordLineFor, setChordLineFor] = useState<number | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [altModal, setAltModal] = useState<{ anchor: AltAnchor; editing: LyricAlternative | null } | null>(null);
   const [altOpen, setAltOpen] = useState<string | null>(null);
@@ -260,7 +267,7 @@ export function SheetView({
   // Which section owns the open popup (menu, alternatives popover or selection).
   const altGroup = altOpen ? resolvedAlts.find((g) => g.key === altOpen) : undefined;
   const popupSection =
-    menu?.kind === "section"
+    menu?.kind === "section" || menu?.kind === "add"
       ? menu.section
       : menu
         ? menu.ref.section
@@ -401,6 +408,12 @@ export function SheetView({
               sectionPlaying={anyPlaying?.id === `sheet:${si}`}
               onPlaySection={() => (anyPlaying?.id === `sheet:${si}` ? stopPlayback() : playSheet(si))}
               onEndChord={(ref) => (closePopups(), setEndPicker(ref))}
+              onRemoveLine={(ref) =>
+                Alert.alert(t("sheet.chordLine.removeTitle"), undefined, [
+                  { text: t("common.cancel"), style: "cancel" },
+                  { text: t("common.delete"), style: "destructive", onPress: () => commit(removeLine(sheet, ref), t("sheet.chordLine.removed")) },
+                ])
+              }
               onMenu={setMenu}
               onAltTap={(key) => setAltOpen((k) => (k === key ? null : key))}
               renderAltPopover={(key) => {
@@ -440,6 +453,8 @@ export function SheetView({
                     commit(moveChord(sheet, ref, { ...ref, word, at: 0 }), dir > 0 ? t("sheet.toast.chordMovedForward", { chord }) : t("sheet.toast.chordMovedBack", { chord }));
                   }}
                   onEndChord={(ref) => (setMenu(null), setEndPicker(ref))}
+                  onAddText={(si) => (setMenu(null), setAddTextValue(""), setAddTextFor(si))}
+                  onAddChords={(si) => (setMenu(null), setChordLineFor(si))}
                   onSeeChord={(chord) => (setMenu(null), router.push({ pathname: "/chord", params: { name: chord, songId } }))}
                   onSetType={(s, type) => commit(setSectionType(sheet, s, type), t("sheet.toast.sectionTypeChanged", { type: sectionTypeName(type) }))}
                 />
@@ -528,6 +543,48 @@ export function SheetView({
       />
 
       <AlternativeModal songId={songId} anchor={altModal?.anchor ?? null} editing={altModal?.editing ?? null} visible={altModal !== null} onClose={() => setAltModal(null)} />
+
+      <AppModal
+        visible={addTextFor !== null}
+        onClose={() => setAddTextFor(null)}
+        title={addTextFor !== null && sheet.sections[addTextFor] ? t("sheet.add.textTitle", { name: sectionName(sheet.sections[addTextFor]) }) : ""}
+      >
+        <View style={{ gap: 12 }}>
+          <TextInput
+            value={addTextValue}
+            onChangeText={setAddTextValue}
+            autoFocus
+            multiline
+            placeholder={t("sheet.add.textPlaceholder")}
+            placeholderTextColor={colors.faint}
+            selectionColor={colors.accent}
+            textAlignVertical="top"
+            style={{ minHeight: 110, maxHeight: 220, borderRadius: 10, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 12, paddingVertical: 10, color: colors.ink, fontFamily: fonts.ui, fontSize: 15, lineHeight: 22 }}
+          />
+          <ModalButtons
+            onCancel={() => setAddTextFor(null)}
+            onOk={() => {
+              if (addTextFor !== null && addTextValue.trim()) commit(appendLyricLines(sheet, addTextFor, addTextValue.split("\n")), t("sheet.add.textAdded"));
+              setAddTextFor(null);
+            }}
+          />
+        </View>
+      </AppModal>
+
+      <ChordLineBuilder
+        visible={chordLineFor !== null}
+        title={chordLineFor !== null && sheet.sections[chordLineFor] ? t("sheet.chordLine.title", { name: sectionName(sheet.sections[chordLineFor]) }) : ""}
+        songChords={sheetChords}
+        instrument={profile?.previewSound ?? "acoustic"}
+        onClose={() => setChordLineFor(null)}
+        onAdd={(chords) => {
+          if (chordLineFor !== null) {
+            if (sheetPart) chords.filter((c) => !sheetChords.includes(c)).forEach((c) => addChordToPart(realm, sheetPart.id, c));
+            commit(appendChordLine(sheet, chordLineFor, chords), t("sheet.chordLine.added", { chords: chords.join(" ") }));
+          }
+          setChordLineFor(null);
+        }}
+      />
 
       <AppModal
         visible={newSec !== null}
@@ -660,6 +717,7 @@ function SectionCard({
   sectionPlaying,
   onPlaySection,
   onEndChord,
+  onRemoveLine,
 }: {
   section: Section;
   index: number;
@@ -684,6 +742,8 @@ function SectionCard({
   onPlaySection: () => void;
   /** Long-press on the empty space after a line's last word: put a chord there. */
   onEndChord: (ref: LineRef) => void;
+  /** Long-press on a line of chords only: remove it. */
+  onRemoveLine: (ref: LineRef) => void;
 }) {
   const { t } = useTranslation();
   const color = SECTION_COLOR[section.type];
@@ -692,6 +752,10 @@ function SectionCard({
   const sectionMenuOpen = menu?.kind === "section" && menu.section === index;
   const label = section.label === null && section.headerless ? null : sectionName(section);
   const playingChip = playing?.chord ? prog.indexOf(playing.chord) : -1;
+  // Pasted text with no [Section] before it: offer to define it right here.
+  const unnamed = label === null && section.headerless && section.type === "other";
+  const addMenuOpen = menu?.kind === "add" && menu.section === index;
+  const empty = !section.lines.some((l) => l.kind !== "blank");
 
   return (
     <View
@@ -708,7 +772,7 @@ function SectionCard({
       }}
     >
       <View style={{ position: "absolute", left: 0, top: 10, bottom: 10, width: chorus ? 5 : 4, borderRadius: 3, backgroundColor: color }} />
-      {(label || section.notes.length > 0 || section.repeat > 1 || prog.length > 0) && (
+      {(label || unnamed || section.notes.length > 0 || section.repeat > 1 || prog.length > 0) && (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6, zIndex: sectionMenuOpen ? 20 : 0 }}>
           {label && (
             <Pressable
@@ -717,6 +781,16 @@ function SectionCard({
               style={{ borderRadius: 5, paddingVertical: 3, paddingHorizontal: 7, backgroundColor: chorus ? color : "transparent", borderWidth: sectionMenuOpen ? 1.5 : 0, borderColor: CHORD_COLOR }}
             >
               <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, letterSpacing: 1, color: chorus ? colors.onAccent : color }}>{label.toUpperCase()}</Text>
+            </Pressable>
+          )}
+          {unnamed && (
+            <Pressable
+              onPress={() => onMenu(sectionMenuOpen ? null : { kind: "section", section: index })}
+              accessibilityRole="button"
+              accessibilityLabel={t("sheet.unnamed.a11y")}
+              style={{ borderRadius: 6, paddingVertical: 4, paddingHorizontal: 9, borderWidth: 1, borderStyle: "dashed", borderColor: CHORD_COLOR }}
+            >
+              <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 11, letterSpacing: 1, color: CHORD_COLOR }}>{t("sheet.unnamed.chip")}</Text>
             </Pressable>
           )}
           {section.repeat > 1 && (
@@ -762,11 +836,17 @@ function SectionCard({
         if (line.kind === "blank") return <View key={li} style={{ height: 8 }} />;
         if (line.kind === "progression") {
           return (
-            <View key={li} style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
+            <Pressable
+              key={li}
+              onLongPress={() => onRemoveLine({ section: index, line: li })}
+              delayLongPress={450}
+              onLayout={(e) => (lineY.current[`${index}-${li}`] = e.nativeEvent.layout.y)}
+              style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginBottom: 6 }}
+            >
               {line.prog.flat().map((tok, ti) => (
                 <Text key={ti} style={[chipStyle, playing?.ref.kind === "prog" && playing.ref.line === li && playing.ref.index === ti && chipPlaying]}>{tok}</Text>
               ))}
-            </View>
+            </Pressable>
           );
         }
         const lineKey = `${index}-${li}`;
@@ -878,6 +958,26 @@ function SectionCard({
           </View>
         );
       })}
+      <Pressable
+        onPress={() => onMenu(addMenuOpen ? null : { kind: "add", section: index })}
+        accessibilityRole="button"
+        accessibilityLabel={t("sheet.add.title")}
+        style={{
+          minHeight: empty ? 44 : 26,
+          marginTop: 2,
+          marginBottom: 4,
+          borderRadius: 8,
+          borderWidth: addMenuOpen || empty ? 1 : 0,
+          borderStyle: "dashed",
+          borderColor: addMenuOpen ? colors.accent : colors.borderDashed,
+          backgroundColor: addMenuOpen ? "rgba(194,94,68,0.06)" : "transparent",
+          justifyContent: "center",
+          paddingHorizontal: 10,
+        }}
+      >
+        {empty && !addMenuOpen && <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.faint }}>{t("sheet.add.emptyHint")}</Text>}
+      </Pressable>
+      {addMenuOpen && <View style={{ marginBottom: 8 }}>{renderMenu()}</View>}
     </View>
   );
 }
@@ -954,6 +1054,8 @@ function MenuBody({
   onRemoveChord,
   onMoveChord,
   onEndChord,
+  onAddText,
+  onAddChords,
   onSeeChord,
   onSetType,
 }: {
@@ -969,6 +1071,8 @@ function MenuBody({
   onRemoveChord: (ref: WordRef, chord: string) => void;
   onMoveChord: (ref: WordRef, chord: string, dir: 1 | -1) => void;
   onEndChord: (ref: LineRef) => void;
+  onAddText: (section: number) => void;
+  onAddChords: (section: number) => void;
   onSeeChord: (chord: string) => void;
   onSetType: (section: number, type: SectionType) => void;
 }) {
@@ -989,6 +1093,12 @@ function MenuBody({
     const line = sheet.sections[menu.ref.section].lines[menu.ref.line] as LyricLine;
     const lastText = line.words.reduce((last, w, i) => (w.text ? i : last), -1);
     if (menu.ref.word === lastText) items.push({ g: "⇥", t: t("sheet.menu.chordAtEnd"), on: () => onEndChord({ section: menu.ref.section, line: menu.ref.line }) });
+  } else if (menu.kind === "add") {
+    title = t("sheet.add.title");
+    items = [
+      { g: "✎", t: t("sheet.add.text"), on: () => onAddText(menu.section) },
+      { g: "♪", t: t("sheet.add.chords"), on: () => onAddChords(menu.section) },
+    ];
   } else if (menu.kind === "chord") {
     title = t("sheet.menu.chordTitle", { chord: menu.chord });
     items = [
@@ -1006,7 +1116,7 @@ function MenuBody({
       style={{ backgroundColor: "#241e16", borderWidth: 1, borderColor: "#3a3229", borderRadius: 14, padding: 8, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 14 }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingBottom: 8 }}>
-        <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{menu.kind === "section" ? t("sheet.menu.sectionType") : title}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{menu.kind === "section" ? (sheet.sections[menu.section]?.headerless && sheet.sections[menu.section]?.type === "other" ? t("sheet.menu.whatSection") : t("sheet.menu.sectionType")) : title}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityLabel={t("common.close")}>
           <Ionicons name="close" size={16} color={colors.meta} />
         </Pressable>
@@ -1022,7 +1132,7 @@ function MenuBody({
       ) : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {items.map((it) => (
-            <Animated.View key={it.t} entering={FadeIn.duration(140)} style={{ width: "31.8%" }}>
+            <Animated.View key={it.t} entering={FadeIn.duration(140)} style={{ width: menu.kind === "add" ? "48.6%" : "31.8%" }}>
               <Pressable onPress={it.on} disabled={it.disabled} accessibilityState={{ disabled: !!it.disabled }} style={{ height: 56, borderRadius: 10, backgroundColor: "#2c2620", alignItems: "center", justifyContent: "center", gap: 3, opacity: it.disabled ? 0.35 : 1 }}>
                 <Text style={{ fontFamily: fonts.mono, fontSize: 15, color: "#f2c06c" }}>{it.g}</Text>
                 <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: it.c ?? colors.ink }}>{it.t}</Text>

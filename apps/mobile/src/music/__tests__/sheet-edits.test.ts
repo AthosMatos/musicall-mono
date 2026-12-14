@@ -1,5 +1,5 @@
 import { parseSheet, serializeSheet } from "../markup";
-import { canMoveChordRight, insertSection, moveChordToLineEnd, setLineEndChord } from "../sheet-edits";
+import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, setLineEndChord } from "../sheet-edits";
 import { done, eq, ok, test } from "./harness";
 
 const SONG = "[Verso]\n[[Am]]A cidade apaga [[C]]devagar\ne eu fico\n\n[Refrão]\n[[F]]Céu de agosto";
@@ -45,6 +45,32 @@ test("put a new chord at the end of a line", () => {
 test("untouched sections stay byte-identical", () => {
   const out = serializeSheet(setLineEndChord(parseSheet(SONG), { section: 0, line: 1 }, "G"));
   ok(out.endsWith("[Refrão]\n[[F]]Céu de agosto"), out);
+});
+
+test("add a chord-only line to an empty intro, and it re-parses as chords", () => {
+  const withIntro = insertSection(parseSheet(SONG), 0, "intro", "Intro");
+  const text = serializeSheet(appendChordLine(withIntro, 0, ["Am", "F", "C", "G"]));
+  ok(text.startsWith("[Intro]\n[[Am-F-C-G]]"), text);
+  const line = parseSheet(text).sections[0].lines[0];
+  ok(line.kind === "progression" && line.prog.flat().join(" ") === "Am F C G", JSON.stringify(line));
+});
+
+test("add lyric lines at the end of a section, before its trailing blank", () => {
+  const text = serializeSheet(appendLyricLines(parseSheet(SONG), 0, ["nova linha", "", "outra"]));
+  ok(/e eu fico\nnova linha\noutra\n\n\[Refrão\]/.test(text), text);
+});
+
+test("mix: chords line then lyrics in the same section", () => {
+  let sheet = insertSection(parseSheet(SONG), 2, "outro", "Final");
+  sheet = appendChordLine(sheet, 2, ["G", "C"]);
+  sheet = appendLyricLines(sheet, 2, ["tchau"]);
+  const text = serializeSheet(sheet);
+  ok(text.trimEnd().endsWith("[Final]\n[[G-C]]\ntchau"), text);
+});
+
+test("remove a line", () => {
+  const text = serializeSheet(removeLine(parseSheet(SONG), { section: 0, line: 1 }));
+  ok(!text.includes("e eu fico") && text.includes("devagar"), text);
 });
 
 done("sheet-edits");
