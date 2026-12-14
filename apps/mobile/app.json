@@ -14,7 +14,7 @@
     },
     "owner": "athosladies",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/android-icon-foreground.png",
       "bundleIdentifier": "com.athosladies.MusicAll",
       "buildNumber": "2"
     },

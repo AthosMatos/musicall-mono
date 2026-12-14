@@ -43,6 +43,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { popIn } from "@/theme/motion";
+import { harmonyHref } from "@/features/harmony/use-harmony-section";
 import { scheduleOnRN } from "react-native-worklets";
 import { CHORD_COLOR, cycleOf, SECTION_COLOR } from "./sheet-theme";
 
@@ -305,6 +306,7 @@ export function SheetView({
                 );
               }}
               onSelectionChange={setSelection}
+              onAnalyze={() => router.push(harmonyHref("harmony", songId, si))}
               renderMenu={() => (
                 <MenuBody
                   menu={menu}
@@ -493,6 +495,7 @@ function SectionCard({
   renderAltPopover,
   onSelectionChange,
   renderMenu,
+  onAnalyze,
 }: {
   section: Section;
   index: number;
@@ -508,6 +511,7 @@ function SectionCard({
   renderAltPopover: (key: string) => React.ReactNode;
   onSelectionChange: (s: Selection | null) => void;
   renderMenu: () => React.ReactNode;
+  onAnalyze: () => void;
 }) {
   const color = SECTION_COLOR[section.type];
   const chorus = section.type === "chorus";
@@ -555,6 +559,16 @@ function SectionCard({
             <Text key={`${c}${i}`} style={chipStyle}>{c}</Text>
           ))}
           <Text style={{ fontFamily: fonts.ui, fontSize: 10, color: colors.success, marginLeft: 4 }}>⟲ sincronizada com a Cifra</Text>
+          <Pressable
+            onPress={onAnalyze}
+            accessibilityRole="button"
+            accessibilityLabel={`Raio-X de ${section.label ?? sectionTypeLabel(section.type)}`}
+            hitSlop={8}
+            style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: "#4a3b22", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}
+          >
+            <Ionicons name="pulse" size={11} color="#f2c06c" />
+            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 10, color: "#f2c06c" }}>Raio-X</Text>
+          </Pressable>
         </View>
       )}
       {section.lines.map((line, li) => {
