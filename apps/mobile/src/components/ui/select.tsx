@@ -1,6 +1,7 @@
 import { colors } from "@/theme";
 import { appColors } from "@/theme/colors";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, TextInput, TouchableOpacity, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -46,7 +47,7 @@ export const AppSelect = ({
 	value,
 	onChange,
 	options,
-	placeholder = "Selecione uma opção",
+	placeholder,
 	modalTitle,
 	error,
 	disabled = false,
@@ -54,8 +55,9 @@ export const AppSelect = ({
 	containerStyle,
 	clearable = false,
 	searchable,
-	searchPlaceholder = "Buscar...",
+	searchPlaceholder,
 }: AppSelectProps) => {
+	const { t } = useTranslation();
 	const [isOpen, setIsOpen] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 	const rotation = useSharedValue(0);
@@ -131,7 +133,7 @@ export const AppSelect = ({
 						style={{ color: displayValue ? appColors.neutral.dark : "#999" }}
 						numberOfLines={1}
 					>
-						{displayValue || placeholder}
+						{displayValue || placeholder || t("app.select.placeholder")}
 					</AppText>
 					<View className="flex-row items-center gap-2">
 						{clearable && value && (
@@ -159,13 +161,13 @@ export const AppSelect = ({
 			<AppModal visible={isOpen} onClose={handleClose} title={modalTitle} useScrollView={false}>
 				{searchable && (
 					<View
-						className="flex-row items-center mb-4 px-4 mx-4 h-11 rounded-lg border"
+						className="flex-row items-center px-4 h-11 rounded-lg border"
 						style={{ backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }}
 					>
 						<Ionicons name="search" size={12} color={colors.faint} style={{ marginRight: 8 }} />
 						<TextInput
 							className="flex-1 h-full"
-							placeholder={searchPlaceholder || "Buscar..."}
+							placeholder={searchPlaceholder || t("app.select.search")}
 							placeholderTextColor={colors.faint}
 							selectionColor={colors.accent}
 							style={{ color: colors.ink }}
@@ -204,11 +206,11 @@ export const AppSelect = ({
 					ListEmptyComponent={
 						searchable && searchQuery?.length > 0 ? (
 							<View className="py-4 items-center">
-								<AppText style={{ color: colors.meta }}>Nenhum resultado encontrado</AppText>
+								<AppText style={{ color: colors.meta }}>{t("app.select.noResults")}</AppText>
 							</View>
 						) : null
 					}
-					style={{ maxHeight: 600 }}
+					style={{ maxHeight: 600, flexShrink: 1 }}
 				/>
 			</AppModal>
 		</>

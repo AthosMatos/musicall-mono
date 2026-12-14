@@ -6,20 +6,23 @@
  */
 import AppModal from "@/components/ui/modal";
 import { Song, updateSong, useRealm } from "@/db";
+import { sectionName } from "@/i18n/labels";
 import { parseSheet } from "@/music/markup";
-import { normalizeSheetCfg, type SheetCfg, type SheetResult, solveSheet } from "@/music/sheetLayout";
+import { normalizeSheetCfg, type SheetCfg, type SheetResult, type SheetWarning, solveSheet } from "@/music/sheetLayout";
 import { renderSheetHtml, renderSheetSvg } from "@/music/sheetSvg";
 import { colors, fonts } from "@/theme";
 import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 const MM_TO_PT = 72 / 25.4;
 
 export function PaperView({ song, text, tuningLabel }: { song: Song; text: string; tuningLabel: string }) {
+  const { t } = useTranslation();
   const realm = useRealm();
   const { width } = useWindowDimensions();
   const cfg = useMemo(() => {
@@ -34,13 +37,16 @@ export function PaperView({ song, text, tuningLabel }: { song: Song; text: strin
   const [exporting, setExporting] = useState(false);
 
   // Solving runs dozens of layouts; give the screen a frame to paint first.
+  // Section names, the tuning box and the warnings are worded in the app language.
   useEffect(() => {
     setResult(null);
+    const warningText = (w: SheetWarning) =>
+      w.kind === "sheets" ? t("sheet.paper.warning.sheets", { count: w.sheets }) : t(`sheet.paper.warning.${w.kind}`);
     const id = setTimeout(() => {
-      setResult(solveSheet(parseSheet(text), { title: song.title, tuningLabel, cfg }));
+      setResult(solveSheet(parseSheet(text), { title: song.title, tuningLabel, tuningKey: t("sheet.paper.tuningKey"), labelOf: sectionName, warningText, cfg }));
     }, 30);
     return () => clearTimeout(id);
-  }, [text, song.title, tuningLabel, cfg]);
+  }, [text, song.title, tuningLabel, cfg, t]);
 
   function saveCfg(patch: Partial<SheetCfg>) {
     updateSong(realm, song.id, { sheetCfg: JSON.stringify({ ...cfg, ...patch }) });
@@ -55,36 +61,42 @@ export function PaperView({ song, text, tuningLabel }: { song: Song; text: strin
         width: Math.round(result.paper.W * MM_TO_PT),
         height: Math.round(result.paper.H * MM_TO_PT),
       });
-      const safe = song.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "musica";
+      const safe = song.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || t("sheet.paper.fileFallback");
       const target = new File(Paths.cache, `${safe}.pdf`);
       if (target.exists) target.delete();
       new File(uri).copy(target);
       await Sharing.shareAsync(target.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: song.title });
     } catch {
-      Alert.alert("PDF", "Não foi possível gerar o PDF.");
+      Alert.alert("PDF", t("sheet.paper.pdfError"));
     } finally {
       setExporting(false);
     }
   }
 
   if (!text.trim()) {
-    return <Text style={{ padding: 24, fontFamily: fonts.mono, fontSize: 13, color: colors.meta }}>Escreva a letra para ver a folha.</Text>;
+    return <Text style={{ padding: 24, fontFamily: fonts.mono, fontSize: 13, color: colors.meta }}>{t("sheet.paper.empty")}</Text>;
   }
 
   const pageWidth = width - 32;
   const info = result
-    ? `${result.paper.name === "a4" ? "A4" : "Carta"} · ${result.orientation === "portrait" ? "retrato" : "paisagem"} · ${result.cols} col · ${Math.round(result.size)} pt${result.pages > 1 ? ` · ${result.pages} folhas` : ""}`
-    : "calculando…";
+    ? [
+        result.paper.name === "a4" ? t("sheet.paper.a4") : t("sheet.paper.letter"),
+        result.orientation === "portrait" ? t("sheet.paper.portraitInfo") : t("sheet.paper.landscapeInfo"),
+        t("sheet.paper.cols", { n: result.cols }),
+        `${Math.round(result.size)} pt`,
+        ...(result.pages > 1 ? [t("sheet.paper.sheets", { count: result.pages })] : []),
+      ].join(" · ")
+    : t("sheet.paper.calculating");
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
         <Text style={{ flex: 1, fontFamily: fonts.mono, fontSize: 11, color: colors.meta }} numberOfLines={1}>{info}</Text>
         <Pressable onPress={() => setSettingsOpen(true)} style={btn}>
-          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }}>Ajustes</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }}>{t("sheet.paper.settings")}</Text>
         </Pressable>
         <Pressable onPress={() => void exportPdf()} disabled={!result || exporting} style={[btn, { backgroundColor: colors.accent, borderColor: colors.accent, opacity: result && !exporting ? 1 : 0.6 }]}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: colors.onAccent }}>{exporting ? "Gerando…" : "PDF"}</Text>
+          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: colors.onAccent }}>{exporting ? t("sheet.paper.generating") : "PDF"}</Text>
         </Pressable>
       </View>
       {result && result.warnings.length > 0 && (
@@ -102,22 +114,21 @@ export function PaperView({ song, text, tuningLabel }: { song: Song; text: strin
         )}
       </ScrollView>
 
-      <AppModal visible={settingsOpen} onClose={() => setSettingsOpen(false)}>
+      <AppModal visible={settingsOpen} onClose={() => setSettingsOpen(false)} title={t("sheet.paper.settingsTitle")}>
         <View style={{ gap: 14 }}>
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 17, color: colors.ink }}>Ajustes da folha</Text>
-          <Row label="Papel" options={[{ id: "a4", label: "A4" }, { id: "letter", label: "Carta" }]} value={cfg.paper} onChange={(v) => saveCfg({ paper: v as SheetCfg["paper"] })} />
-          <Row label="Orientação" options={[{ id: "auto", label: "Auto" }, { id: "portrait", label: "Retrato" }, { id: "landscape", label: "Paisagem" }]} value={cfg.ori} onChange={(v) => saveCfg({ ori: v as SheetCfg["ori"] })} />
-          <Row label="Colunas" options={[{ id: "0", label: "Auto" }, ...[1, 2, 3, 4].map((n) => ({ id: String(n), label: String(n) }))]} value={String(cfg.cols)} onChange={(v) => saveCfg({ cols: Number(v) as SheetCfg["cols"] })} />
-          <Row label="Folhas" options={[{ id: "1", label: "1" }, { id: "2", label: "2" }]} value={String(cfg.pages)} onChange={(v) => saveCfg({ pages: Number(v) as SheetCfg["pages"] })} />
-          <Stepper label="Margem" value={`${cfg.margin} mm`} onMinus={() => saveCfg({ margin: Math.max(4, cfg.margin - 2) })} onPlus={() => saveCfg({ margin: Math.min(30, cfg.margin + 2) })} />
+          <Row label={t("sheet.paper.paperLabel")} options={[{ id: "a4", label: t("sheet.paper.a4") }, { id: "letter", label: t("sheet.paper.letter") }]} value={cfg.paper} onChange={(v) => saveCfg({ paper: v as SheetCfg["paper"] })} />
+          <Row label={t("sheet.paper.orientation")} options={[{ id: "auto", label: t("sheet.paper.autoOption") }, { id: "portrait", label: t("sheet.paper.portrait") }, { id: "landscape", label: t("sheet.paper.landscape") }]} value={cfg.ori} onChange={(v) => saveCfg({ ori: v as SheetCfg["ori"] })} />
+          <Row label={t("sheet.paper.columns")} options={[{ id: "0", label: t("sheet.paper.autoOption") }, ...[1, 2, 3, 4].map((n) => ({ id: String(n), label: String(n) }))]} value={String(cfg.cols)} onChange={(v) => saveCfg({ cols: Number(v) as SheetCfg["cols"] })} />
+          <Row label={t("sheet.paper.sheetsLabel")} options={[{ id: "1", label: "1" }, { id: "2", label: "2" }]} value={String(cfg.pages)} onChange={(v) => saveCfg({ pages: Number(v) as SheetCfg["pages"] })} />
+          <Stepper label={t("sheet.paper.margin")} value={`${cfg.margin} mm`} onMinus={() => saveCfg({ margin: Math.max(4, cfg.margin - 2) })} onPlus={() => saveCfg({ margin: Math.min(30, cfg.margin + 2) })} />
           <Stepper
-            label="Fonte"
-            value={cfg.size == null ? "auto" : `${cfg.size} pt`}
+            label={t("sheet.paper.font")}
+            value={cfg.size == null ? t("sheet.paper.auto") : `${cfg.size} pt`}
             onMinus={() => saveCfg({ size: Math.max(8, (cfg.size ?? Math.round(result?.size ?? 20)) - 2) })}
             onPlus={() => saveCfg({ size: Math.min(120, (cfg.size ?? Math.round(result?.size ?? 20)) + 2) })}
             onReset={cfg.size != null ? () => saveCfg({ size: null }) : undefined}
           />
-          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>Cada música guarda os próprios ajustes. Abaixo de 16 pt a folha avisa que a fonte está pequena para o palco.</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.meta }}>{t("sheet.paper.settingsHint")}</Text>
         </View>
       </AppModal>
     </View>
@@ -143,19 +154,20 @@ function Row({ label, options, value, onChange }: { label: string; options: { id
 }
 
 function Stepper({ label, value, onMinus, onPlus, onReset }: { label: string; value: string; onMinus: () => void; onPlus: () => void; onReset?: () => void }) {
+  const { t } = useTranslation();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{label}</Text>
       {onReset && (
         <Pressable onPress={onReset} style={[btn, { height: 36 }]}>
-          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }}>auto</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }}>{t("sheet.paper.auto")}</Text>
         </Pressable>
       )}
-      <Pressable onPress={onMinus} accessibilityLabel={`Diminuir ${label}`} style={[btn, { width: 40, height: 36 }]}>
+      <Pressable onPress={onMinus} accessibilityLabel={t("sheet.paper.decrease", { label })} style={[btn, { width: 40, height: 36 }]}>
         <Text style={{ color: colors.ink3, fontSize: 16 }}>−</Text>
       </Pressable>
       <Text style={{ width: 64, textAlign: "center", fontFamily: fonts.mono, fontSize: 13, color: colors.ink }}>{value}</Text>
-      <Pressable onPress={onPlus} accessibilityLabel={`Aumentar ${label}`} style={[btn, { width: 40, height: 36 }]}>
+      <Pressable onPress={onPlus} accessibilityLabel={t("sheet.paper.increase", { label })} style={[btn, { width: 40, height: 36 }]}>
         <Text style={{ color: colors.ink3, fontSize: 16 }}>+</Text>
       </Pressable>
     </View>

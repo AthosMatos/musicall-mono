@@ -5,9 +5,11 @@
  */
 import { colors, fonts } from "@/theme";
 import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { MOTION } from "@/theme/motion";
 
 export function PipCard({
   title,
@@ -22,6 +24,7 @@ export function PipCard({
   onExpand?: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const [minimized, setMinimized] = useState(false);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -39,7 +42,7 @@ export function PipCard({
     })
     .onEnd(() => {
       // Settle back horizontally so the card never hangs off-screen.
-      x.value = withSpring(0, { damping: 18 });
+      x.value = withTiming(0, MOTION.base);
     });
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));
@@ -49,7 +52,7 @@ export function PipCard({
       <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={{ position: "absolute", right: 0, bottom: bottom + 100 }}>
         <Pressable
           onPress={() => setMinimized(false)}
-          accessibilityLabel="Mostrar prévia"
+          accessibilityLabel={t("chordTools.pip.show")}
           style={{
             height: 48,
             paddingLeft: 16,
@@ -105,11 +108,11 @@ export function PipCard({
           {title.toUpperCase()}
         </Text>
         {onExpand && (
-          <Pressable onPress={onExpand} accessibilityLabel="Tela cheia" style={pipButton}>
+          <Pressable onPress={onExpand} accessibilityLabel={t("chordTools.pip.fullscreen")} style={pipButton}>
             <Text style={{ color: colors.ink3 }}>⤢</Text>
           </Pressable>
         )}
-        <Pressable onPress={() => setMinimized(true)} accessibilityLabel="Minimizar" style={pipButton}>
+        <Pressable onPress={() => setMinimized(true)} accessibilityLabel={t("chordTools.pip.minimize")} style={pipButton}>
           <Text style={{ color: colors.ink3 }}>–</Text>
         </Pressable>
       </View>

@@ -1,3 +1,4 @@
+import { EASE_OUT } from "@/theme/motion";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Dimensions, Platform, type View } from "react-native";
 import {
@@ -62,13 +63,13 @@ export function useAppDropdown({
             case "fadeRight":
                 return FadeInRight;
             case "slideInDown":
-                return SlideInDown;
+                return SlideInDown.duration(180).easing(EASE_OUT);
             case "slideInUp":
-                return SlideInUp;
+                return SlideInUp.duration(180).easing(EASE_OUT);
             case "slideInLeft":
-                return SlideInLeft;
+                return SlideInLeft.duration(180).easing(EASE_OUT);
             case "slideInRight":
-                return SlideInRight;
+                return SlideInRight.duration(180).easing(EASE_OUT);
         }
     }, [animationIn]);
 
@@ -83,13 +84,13 @@ export function useAppDropdown({
             case "fadeRight":
                 return FadeOutRight;
             case "slideInDown":
-                return SlideOutDown;
+                return SlideOutDown.duration(130);
             case "slideInUp":
-                return SlideOutUp;
+                return SlideOutUp.duration(130);
             case "slideInLeft":
-                return SlideOutLeft;
+                return SlideOutLeft.duration(130);
             case "slideInRight":
-                return SlideOutRight;
+                return SlideOutRight.duration(130);
         }
     }, [animationOut]);
 

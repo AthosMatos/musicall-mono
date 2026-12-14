@@ -1,9 +1,29 @@
 /**
  * Schema migrations, kept free of React Native imports so they can be
- * exercised against a real v1 database file in Node (see db/__tests__).
+ * exercised against real v1/v2 database files in Node
+ * (see scripts/migration-test).
  */
 import type { Realm } from "realm";
 
+/** Current schema version — bump it with every schema change (history in realm.ts). */
+export const SCHEMA_VERSION = 3;
+
+/**
+ * Name of the pre-upgrade copy of a database at `fileVersion`, or null when
+ * no upgrade is about to happen (no file yet, or already current). Every
+ * version bump gets its own copy: `musicall.backup-v1.realm`,
+ * `musicall.backup-v2.realm`, …
+ */
+export function backupFileName(fileVersion: number, targetVersion: number = SCHEMA_VERSION): string | null {
+  if (fileVersion < 0 || fileVersion >= targetVersion) return null;
+  return `musicall.backup-v${fileVersion}.realm`;
+}
+
+/**
+ * Runs every step the file still needs, oldest first, so a v1 file goes
+ * straight to the current version in one open. Steps only ever add or fill
+ * in data — nothing is deleted or renamed.
+ */
 export function migrate(oldRealm: Realm, newRealm: Realm): void {
   if (oldRealm.schemaVersion < 2) {
     // Songs that already had their own picture were, in practice, singles:
@@ -40,5 +60,10 @@ export function migrate(oldRealm: Realm, newRealm: Realm): void {
       const shown = versions.find((v) => v.isPrimary) ?? versions[0];
       for (const v of versions) v.isPrimary = v === shown;
     }
+  }
+
+  if (oldRealm.schemaVersion < 3) {
+    // v3 adds the optional Song.chordShapes. Existing songs keep it null:
+    // every chord goes on showing its default shape until the user picks one.
   }
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "MusicAll",
     "slug": "MusicAll",
-    "version": "0.4.0",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "MusicAll",
@@ -14,7 +14,7 @@
     },
     "owner": "athosladies",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/android-icon-foreground.png",
       "bundleIdentifier": "com.athosladies.MusicAll",
       "buildNumber": "2"
     },
@@ -27,7 +27,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.athosladies.MusicAll",
-      "versionCode": 2
+      "versionCode": 4
     },
     "plugins": [
       "expo-router",
@@ -49,7 +49,8 @@
           "photosPermission": "O aplicativo precisa acessar suas fotos para definir a foto de perfil. / The app needs access to your photos to set your profile picture."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

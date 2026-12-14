@@ -3,9 +3,11 @@
  * v1 free text), laying a tab out as display columns under another capo, and
  * the few colours the mockups use that are not design tokens.
  */
+import { tuningName } from "@/i18n/labels";
 import { getTuning, mod12, spell, type Tuning, tuningStringNames } from "@/music/notes";
 import { adaptTab, isBar, parseAsciiTab, soundingNote, type TabData, type TabEvent, type TabNote, tabToAscii } from "@/music/tab";
 import type { Href } from "expo-router";
+import { t } from "i18next";
 
 /** Mockup colours that have no token (same literals the fretboard and PiP use). */
 export const tabColors = {
@@ -105,13 +107,13 @@ export function tabContent(data: TabData): string {
 
 /** "Padrão · EADGBE". */
 export function tuningChipLabel(t: Tuning): string {
-  return `${t.name} · ${t.strings.join("")}`;
+  return `${tuningName(t)} · ${t.strings.join("")}`;
 }
 
 /** "sem capo" / "capo 2ª". */
 export function capoText(capo: number, capital = false): string {
-  if (capo <= 0) return capital ? "Sem capo" : "sem capo";
-  return `${capital ? "Capo" : "capo"} ${capo}ª`;
+  if (capo <= 0) return t(capital ? "tabTools.capo.noneCap" : "tabTools.capo.none");
+  return t(capital ? "tabTools.capo.labelCap" : "tabTools.capo.label", { n: capo });
 }
 
 /** Open-string notes high e → low E with a capo on (the labels left of the grid). */
@@ -167,10 +169,10 @@ export function tabGrid(
 /** The line under the capo picker (mockup copy). */
 export function capoMessage(capo: number, written: number, below: boolean, shift: number): { text: string; warn: boolean } {
   if (below) {
-    return { text: `Com capo ${capo}ª algumas notas ficariam abaixo do capo (×). Escolha uma casa menor.`, warn: true };
+    return { text: t("tabTools.msg.below", { capo }), warn: true };
   }
-  if (capo === written) return { text: "Como foi escrita. As cordas à esquerda mostram a nota com o capo.", warn: false };
+  if (capo === written) return { text: t("tabTools.msg.asWritten"), warn: false };
   const sign = shift > 0 ? "+" : "";
-  const where = capo === 0 ? "sem capo" : `com capo na ${capo}ª`;
-  return { text: `Mesmo som, casas recalculadas (${sign}${shift}) para tocar ${where}.`, warn: false };
+  const where = capo === 0 ? t("tabTools.msg.whereNone") : t("tabTools.msg.whereCapo", { capo });
+  return { text: t("tabTools.msg.recalculated", { shift: `${sign}${shift}`, where }), warn: false };
 }

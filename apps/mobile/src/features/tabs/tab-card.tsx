@@ -4,33 +4,73 @@
  * grid, fret numbers in ink and the sounding note small in amber. v1 free
  * text that can't be read as a tab is shown as-is in a monospace box.
  */
+import { tuningName } from "@/i18n/labels";
 import { CapoPicker } from "@/components/music/part-bar";
 import type { Tuning } from "@/music/notes";
 import { adaptTab, type TabData } from "@/music/tab";
 import { colors, fonts } from "@/theme";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Needle } from "@/features/playback/needle";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { ScrollView, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import { capoMessage, capoText, openNotesHighFirst, tabColors, tabGrid, type TabSource } from "./tab-utils";
 
 const ROW = 30;
 
-export function TabGrid({ data, tuning, capo, showNotes }: { data: TabData; tuning: Tuning; capo: number; showNotes: boolean }) {
+export function TabGrid({
+  data,
+  tuning,
+  capo,
+  showNotes,
+  playing,
+}: {
+  data: TabData;
+  tuning: Tuning;
+  capo: number;
+  showNotes: boolean;
+  /** The column (event index) sounding now, if this tab is playing. */
+  playing?: { event: number; key: string; remaining: number } | null;
+}) {
+  const { t } = useTranslation();
   const { columns } = tabGrid(data, capo, tuning, showNotes);
+  const cols = useRef<{ x: number; w: number }[]>([]);
+  const scroll = useRef<ScrollView>(null);
+  const scrollX = useRef(0);
+  const viewW = useRef(0);
+  const box = playing ? cols.current[playing.event] : undefined;
+  // Keep the playing column in view.
+  useEffect(() => {
+    if (!box) return;
+    if (box.x < scrollX.current || box.x + box.w > scrollX.current + viewW.current - 24)
+      scroll.current?.scrollTo({ x: Math.max(0, box.x - 40), animated: true });
+  }, [box]);
   const openNames = openNotesHighFirst(tuning, capo);
 
   if (columns.length === 0) {
-    return <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.faint, paddingVertical: 12, paddingHorizontal: 4 }}>Tab vazia.</Text>;
+    return <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.faint, paddingVertical: 12, paddingHorizontal: 4 }}>{t("tabTools.card.empty")}</Text>;
   }
 
   return (
     <View style={{ flexDirection: "row" }}>
-      <View accessibilityLabel={`Cordas soltas com ${capoText(capo)}: ${openNames.join(", ")}`} style={{ paddingRight: 6, paddingLeft: 2, borderRightWidth: 2, borderRightColor: tabColors.wire }}>
+      <View accessibilityLabel={t("tabTools.card.openStrings", { capo: capoText(capo), notes: openNames.join(", ") })} style={{ paddingRight: 6, paddingLeft: 2, borderRightWidth: 2, borderRightColor: tabColors.wire }}>
         {openNames.map((n, i) => (
           <Text key={i} style={{ height: ROW, lineHeight: ROW, fontFamily: fonts.mono, fontSize: 13, color: colors.meta, textAlign: "right" }}>
             {n}
           </Text>
         ))}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        onScroll={(e) => (scrollX.current = e.nativeEvent.contentOffset.x)}
+        scrollEventThrottle={32}
+        onLayout={(e) => (viewW.current = e.nativeEvent.layout.width)}
+      >
         <View style={{ flexGrow: 1, flexDirection: "row" }}>
           {[0, 1, 2, 3, 4, 5].map((r) => (
             <View
@@ -39,11 +79,15 @@ export function TabGrid({ data, tuning, capo, showNotes }: { data: TabData; tuni
               style={{ position: "absolute", left: 0, right: 0, top: r * ROW + ROW / 2, height: 1, backgroundColor: tabColors.string }}
             />
           ))}
-          {columns.map((col) =>
+          {columns.map((col, ci) =>
             col.bar ? (
               <View key={col.key} style={{ width: 2, marginHorizontal: 4, height: ROW * 6, backgroundColor: tabColors.wire }} />
             ) : (
-              <View key={col.key} style={{ flexGrow: 1, minWidth: col.minWidth }}>
+              <View
+                key={col.key}
+                onLayout={(e) => (cols.current[ci] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}
+                style={{ flexGrow: 1, minWidth: col.minWidth, backgroundColor: playing?.event === ci ? "rgba(238,91,54,0.12)" : "transparent" }}
+              >
                 {col.cells.map((c, r) => (
                   <View key={r} style={{ height: ROW, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 1 }}>
                     {c && (
@@ -52,8 +96,9 @@ export function TabGrid({ data, tuning, capo, showNotes }: { data: TabData; tuni
                           style={{
                             fontFamily: fonts.monoSemiBold,
                             fontSize: 14,
-                            color: c.below ? colors.highlight : colors.ink,
-                            backgroundColor: colors.surface,
+                            color: c.below ? colors.highlight : playing?.event === ci ? colors.bg : colors.ink,
+                            backgroundColor: playing?.event === ci ? colors.ink : colors.surface,
+                            borderRadius: 3,
                             paddingHorizontal: 1,
                           }}
                         >
@@ -80,6 +125,7 @@ export function TabGrid({ data, tuning, capo, showNotes }: { data: TabData; tuni
               </View>
             )
           )}
+          {playing && box && <Needle key={playing.key} x0={box.x} x1={box.x + box.w} y={0} h={ROW * 6} ms={playing.remaining * 1000} />}
         </View>
       </ScrollView>
     </View>
@@ -111,7 +157,7 @@ function CapoBadge({ capo }: { capo: number }) {
 
 function SmallButton({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
@@ -127,7 +173,7 @@ function SmallButton({ label, onPress, primary }: { label: string; onPress: () =
       })}
     >
       <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: primary ? colors.accentSoft : colors.ink3 }}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -142,6 +188,9 @@ export function TabCard({
   onEditNeck,
   onEditText,
   onMenu,
+  playing,
+  isPlaying,
+  onPlay,
 }: {
   label: string;
   content: string;
@@ -154,7 +203,12 @@ export function TabCard({
   onEditNeck: () => void;
   onEditText: () => void;
   onMenu: () => void;
+  playing?: { event: number; key: string; remaining: number } | null;
+  /** This card was started on its own ▶. */
+  isPlaying?: boolean;
+  onPlay?: () => void;
 }) {
+  const { t } = useTranslation();
   const data = source.kind === "text" ? null : source.data;
   const written = data?.writtenCapo ?? 0;
   const adapted = data ? adaptTab(data, capo) : null;
@@ -162,35 +216,56 @@ export function TabCard({
   const otherTuning = data && data.tuningId !== tuning.id;
 
   return (
-    <Pressable
+    <Press
       onLongPress={onMenu}
       delayLongPress={450}
       accessible={false}
-      style={{ marginHorizontal: 12, marginTop: 10, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+      style={{
+        marginHorizontal: 12,
+        marginTop: 10,
+        paddingVertical: 12,
+        paddingHorizontal: 10,
+        borderRadius: 12,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: playing ? colors.accent : colors.border,
+        boxShadow: playing ? [{ offsetX: 0, offsetY: 0, blurRadius: 16, spreadDistance: 0, color: "rgba(242,88,49,0.16)", inset: true }] : undefined,
+      }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 4, paddingBottom: 8 }}>
+        {data && onPlay && (
+          <Press
+            onPress={onPlay}
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? t("playback.pauseSection", { name: label }) : t("playback.playTab", { name: label })}
+            hitSlop={6}
+            style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: isPlaying ? colors.accent : colors.surfaceActive, borderWidth: isPlaying ? 0 : 1, borderColor: colors.borderDrag }}
+          >
+            <Ionicons name={isPlaying ? "pause" : "play"} size={12} color={isPlaying ? colors.onAccent : colors.ink2} />
+          </Press>
+        )}
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.mono, fontSize: 11, color: colors.meta, letterSpacing: 1, textTransform: "uppercase" }}>
           {label}
         </Text>
         {data && <CapoBadge capo={capo} />}
-        <Pressable
+        <Press
           onPress={onMenu}
           accessibilityRole="button"
-          accessibilityLabel={`Opções da tab ${label}`}
+          accessibilityLabel={t("tabTools.card.options", { label })}
           hitSlop={6}
           style={{ width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center" }}
         >
           <Text style={{ fontSize: 16, color: colors.ink3 }}>⋯</Text>
-        </Pressable>
+        </Press>
       </View>
 
       {data && msg ? (
         <>
           <View style={{ paddingHorizontal: 4 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", paddingBottom: 6 }}>
-              <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>Tocar com capo na casa</Text>
+              <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t("tabTools.card.playWithCapo")}</Text>
               <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>
-                {written > 0 ? `escrita com capo ${written}ª` : "escrita sem capo"}
+                {written > 0 ? t("tabTools.card.writtenWithCapo", { n: written }) : t("tabTools.card.writtenNoCapo")}
               </Text>
             </View>
             <CapoPicker value={capo} written={written} onChange={onCapo} />
@@ -201,15 +276,15 @@ export function TabCard({
               {msg.text}
             </Text>
           </View>
-          <TabGrid data={data} tuning={tuning} capo={capo} showNotes={showNotes} />
+          <TabGrid data={data} tuning={tuning} capo={capo} showNotes={showNotes} playing={playing} />
           {otherTuning && (
             <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta, paddingTop: 8, paddingHorizontal: 4 }}>
-              Notas calculadas com a afinação da parte ({tuning.name}).
+              {t("tabTools.card.otherTuning", { tuning: tuningName(tuning) })}
             </Text>
           )}
           <View style={{ flexDirection: "row", gap: 8, paddingTop: 12, paddingHorizontal: 4 }}>
-            <SmallButton label="Editar no braço" onPress={onEditNeck} primary />
-            {source.kind === "parsed" && <SmallButton label="Editar texto" onPress={onEditText} />}
+            <SmallButton label={t("tabTools.card.editNeck")} onPress={onEditNeck} primary />
+            {source.kind === "parsed" && <SmallButton label={t("tabTools.card.editText")} onPress={onEditText} />}
           </View>
         </>
       ) : (
@@ -221,15 +296,15 @@ export function TabCard({
             contentContainerStyle={{ padding: 10 }}
           >
             <Text selectable style={{ fontFamily: fonts.mono, fontSize: 13, lineHeight: 19, color: colors.lyric }}>
-              {content.trim() ? content : "(vazia)"}
+              {content.trim() ? content : t("tabTools.card.emptyText")}
             </Text>
           </ScrollView>
-          <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>Texto livre — não deu para ler como tab, então fica como foi escrito.</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t("tabTools.card.freeText")}</Text>
           <View style={{ flexDirection: "row" }}>
-            <SmallButton label="Editar texto" onPress={onEditText} primary />
+            <SmallButton label={t("tabTools.card.editText")} onPress={onEditText} primary />
           </View>
         </View>
       )}
-    </Pressable>
+    </Press>
   );
 }

@@ -2,11 +2,13 @@
 import { setPreviewSound, useProfile, useRealm } from "@/db";
 import { CHORD_COLOR } from "@/features/sheet/sheet-theme";
 import { INSTRUMENTS, playChords } from "@/media/preview-sound";
-import { type HarmonicFunction, type Key, keyLabelPt, keyName } from "@/music/theory";
+import type { HarmonicFunction } from "@/music/theory";
 import { colors, fonts } from "@/theme";
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { Trans, useTranslation } from "react-i18next";
+import { ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from "react-native";
+import { Press } from "@/components/ui/press";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,11 +26,6 @@ export const FUNCTION_COLOR: Record<HarmonicFunction, string> = {
   D: colors.accentSoft,
   borrowed: "#a58fd0",
 };
-
-/** "Sol maior (G)". */
-export function keyDisplay(key: Key): string {
-  return `${keyLabelPt(key)} (${keyName(key)})`;
-}
 
 /** Fire-and-forget chord preview. */
 export function playPreview(chords: string[], instrument: string): void {
@@ -77,7 +74,7 @@ export function Pill({
   role?: "button" | "radio";
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole={role}
       accessibilityState={role === "radio" ? { checked: active } : { selected: active }}
@@ -96,7 +93,7 @@ export function Pill({
       <Text numberOfLines={1} style={{ fontFamily: fonts.uiSemiBold, fontSize: height >= 34 ? 13 : 12, color: active ? colors.ink : colors.ink3 }}>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -129,6 +126,7 @@ export function Grid<T>({ items, gap = 8, renderItem }: { items: T[]; gap?: numb
 
 /** "Som" chips: saves the preview sound preference and plays `chords` with it. */
 export function SoundRow({ chords, onPicked }: { chords: string[]; onPicked?: (label: string) => void }) {
+  const { t } = useTranslation();
   const realm = useRealm();
   const current = useProfile()?.previewSound || "acoustic";
   return (
@@ -138,9 +136,9 @@ export function SoundRow({ chords, onPicked }: { chords: string[]; onPicked?: (l
       style={{ marginRight: -16, flexGrow: 0 }}
       contentContainerStyle={{ alignItems: "center", gap: 6, paddingRight: 16 }}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Som da prévia"
+      accessibilityLabel={t("harmony.sound.a11y")}
     >
-      <Label style={{ paddingRight: 2 }}>som</Label>
+      <Label style={{ paddingRight: 2 }}>{t("harmony.sound.label")}</Label>
       {INSTRUMENTS.map((inst) => (
         <Pill
           key={inst.id}
@@ -179,6 +177,7 @@ export function useToast() {
 }
 
 export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () => void }) {
+  const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   if (!toast) return null;
   return (
@@ -206,7 +205,7 @@ export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () 
     >
       <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 13, lineHeight: 18, color: colors.ink, paddingVertical: 8 }}>{toast.text}</Text>
       {toast.undo ? (
-        <Pressable
+        <Press
           onPress={() => {
             toast.undo?.();
             onHide();
@@ -214,8 +213,8 @@ export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () 
           accessibilityRole="button"
           style={{ height: 36, paddingHorizontal: 12, justifyContent: "center" }}
         >
-          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: AMBER_LIGHT }}>Desfazer</Text>
-        </Pressable>
+          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: AMBER_LIGHT }}>{t("harmony.undo")}</Text>
+        </Press>
       ) : null}
     </Animated.View>
   );
@@ -225,25 +224,26 @@ export function Toast({ toast, onHide }: { toast: ToastState | null; onHide: () 
 
 /** Shown when the section has no chords: how to add them on the Sheet. */
 export function EmptyHarmony({ songId, name }: { songId: string; name: string }) {
+  const { t } = useTranslation();
   return (
     <View style={{ gap: 12, paddingTop: 4 }}>
       <Card style={{ gap: 10, paddingVertical: 16 }}>
         <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.ink }}>
-          {name ? `${name} ainda não tem acordes` : "Esta música ainda não tem acordes"}
+          {name ? t("harmony.empty.titleNamed", { name }) : t("harmony.empty.title")}
         </Text>
         <Text style={{ fontFamily: fonts.ui, fontSize: 13, lineHeight: 19, color: colors.ink2 }}>
-          A Harmonia lê os acordes escritos na Folha. Para colocar um, abra a Folha, segure uma palavra e toque em{" "}
-          <Text style={{ fontFamily: fonts.uiSemiBold, color: colors.ink }}>Acorde</Text>: ele fica em azul, sobre a sílaba.
+          <Trans i18nKey="harmony.empty.howTo" components={{ b: <Text style={{ fontFamily: fonts.uiSemiBold, color: colors.ink }} /> }} />
         </Text>
         <Text style={{ fontFamily: fonts.ui, fontSize: 13, lineHeight: 19, color: colors.ink2 }}>
-          Se preferir digitar, use “Editar letra como texto” e escreva o acorde entre colchetes duplos antes da sílaba, como{" "}
-          <Text style={{ fontFamily: fonts.monoSemiBold, color: CHORD_COLOR }}>[[Am]]</Text>.
+          <Trans
+            i18nKey="harmony.empty.typing"
+            values={{ example: "[[Am]]" }}
+            components={{ code: <Text style={{ fontFamily: fonts.monoSemiBold, color: CHORD_COLOR }} /> }}
+          />
         </Text>
-        <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.meta }}>
-          Depois volte aqui para ver o tom, a função de cada acorde e ideias para mudar a sensação.
-        </Text>
+        <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.meta }}>{t("harmony.empty.after")}</Text>
       </Card>
-      <Pressable
+      <Press
         onPress={() => router.dismissTo(`/song/${songId}`)}
         accessibilityRole="button"
         style={({ pressed }) => ({
@@ -255,8 +255,8 @@ export function EmptyHarmony({ songId, name }: { songId: string; name: string })
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.onAccent }}>Abrir a Folha</Text>
-      </Pressable>
+        <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 14, color: colors.onAccent }}>{t("harmony.empty.openSheet")}</Text>
+      </Press>
     </View>
   );
 }

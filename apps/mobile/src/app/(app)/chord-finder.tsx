@@ -13,10 +13,13 @@ import { useRotateToggle } from "@/hooks/useRotate";
 import { colors, fonts } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Alert, Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ChordFinderScreen() {
+  const { t } = useTranslation();
   const { songId, part: partId = "" } = useLocalSearchParams<{ songId?: string; part?: string }>();
   const realm = useRealm();
   const lib = useChordLibrary();
@@ -56,7 +59,7 @@ export default function ChordFinderScreen() {
   function save() {
     const finalName = name.trim() || best;
     if (!finalName) {
-      Alert.alert("Dê um nome", "Não reconheci esse acorde. Escreva um nome para salvá-lo.");
+      Alert.alert(t("chordTools.finder.nameNeededTitle"), t("chordTools.finder.nameNeededBody"));
       return;
     }
     const known = lib.all.some((c) => c.name === finalName && fretsToString(c.frets) === fretsToString(effective));
@@ -67,12 +70,13 @@ export default function ChordFinderScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+      {/* Keeps the name field (and the save button under it) above the keyboard. */}
+      <KeyboardAwareScrollView bottomOffset={90} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 }}>
-          <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>Achar acorde</Text>
-          <SmallButton label="Limpar" onPress={() => (setFrets([0, 0, 0, 0, 0, 0]), setBarre(null), setNameEdited(false))} />
+          <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>{t("chordTools.finder.title")}</Text>
+          <SmallButton label={t("chordTools.finder.clear")} onPress={() => (setFrets([0, 0, 0, 0, 0, 0]), setBarre(null), setNameEdited(false))} />
           <SmallButton
-            label={barre ? `Pestana ${barre.fret}ª ✕` : barMode ? "Pestana…" : "Pestana"}
+            label={barre ? t("chordTools.finder.barreAt", { n: barre.fret }) : barMode ? t("chordTools.finder.barrePending") : t("chordTools.finder.barre")}
             active={!!barre || barMode}
             onPress={() => (barre ? setBarre(null) : setBarMode((v) => !v))}
           />
@@ -80,7 +84,7 @@ export default function ChordFinderScreen() {
         </View>
         {barMode && (
           <View style={{ marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: 10, backgroundColor: "rgba(194,94,68,0.12)", borderWidth: 1, borderColor: colors.accentDeep }}>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: "#f0b9a6" }}>Toque na casa da pestana, na corda mais grave que ela cobre.</Text>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: "#f0b9a6" }}>{t("chordTools.finder.barreHelp")}</Text>
           </View>
         )}
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12 }}>
@@ -103,20 +107,20 @@ export default function ChordFinderScreen() {
         </View>
         {!landscape && (
           <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 8 }}>
-            <SmallButton label="◂ casas" onPress={() => setStart((v) => Math.max(1, v - 1))} />
+            <SmallButton label={t("chordTools.finder.fretsPrev")} onPress={() => setStart((v) => Math.max(1, v - 1))} />
             <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta, alignSelf: "center" }}>
-              casas {start}–{start + fretCount - 1}
+              {t("chordTools.finder.fretsRange", { from: start, to: start + fretCount - 1 })}
             </Text>
-            <SmallButton label="casas ▸" onPress={() => setStart((v) => Math.min(12, v + 1))} />
+            <SmallButton label={t("chordTools.finder.fretsNext")} onPress={() => setStart((v) => Math.min(12, v + 1))} />
           </View>
         )}
         <View style={{ flexDirection: "row", gap: 14, paddingHorizontal: 18, paddingTop: 10 }}>
-          <Legend color={colors.amber} label="tônica" />
-          <Legend color={colors.accentSoft} label="outras notas" />
-          <Legend ring label="corda solta" />
+          <Legend color={colors.amber} label={t("chordTools.finder.legendRoot")} />
+          <Legend color={colors.accentSoft} label={t("chordTools.finder.legendOthers")} />
+          <Legend ring label={t("chordTools.finder.legendOpen")} />
         </View>
         <View style={{ margin: 16, marginBottom: 0, padding: 14, borderRadius: 14, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.borderStrong, gap: 4 }}>
-          <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta, letterSpacing: 1 }}>ACORDE</Text>
+          <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta, letterSpacing: 1 }}>{t("chordTools.finder.chordHeader")}</Text>
           <TextInput
             value={name}
             onChangeText={(v) => (setName(v), setNameEdited(true))}
@@ -128,16 +132,16 @@ export default function ChordFinderScreen() {
             style={{ fontFamily: fonts.uiBold, fontSize: 32, color: colors.ink, padding: 0 }}
           />
           <Text style={{ fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }}>
-            {candidates.length > 1 ? `também: ${candidates.slice(1, 3).map((c) => c.name).join(", ")}` : candidates.length ? "" : "não reconhecido: dê um nome"}
+            {candidates.length > 1 ? t("chordTools.finder.also", { names: candidates.slice(1, 3).map((c) => c.name).join(", ") }) : candidates.length ? "" : t("chordTools.finder.unknown")}
           </Text>
-          <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{tuning.name}{part ? ` · parte ${part.name}` : ""}</Text>
+          <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>{t(`chordTools.tuning.${tuning.id}`)}{part ? t("chordTools.finder.partSuffix", { name: part.name }) : ""}</Text>
         </View>
         <Pressable onPress={save} style={{ margin: 16, height: 50, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 16, color: colors.onAccent }}>
-            {songId ? `Salvar ${name || best || "acorde"} na música` : `Salvar ${name || best || "acorde"} na biblioteca`}
+            {t(songId ? "chordTools.finder.saveSong" : "chordTools.finder.saveLibrary", { name: name || best || t("chordTools.finder.chordFallback") })}
           </Text>
         </Pressable>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

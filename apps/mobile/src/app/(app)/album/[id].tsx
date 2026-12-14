@@ -323,7 +323,6 @@ function EditAlbumModal({
       onClose={onClose}
       title={t("album.editTitle")}
       useScrollView={false}
-      padChildren
       footer={
         <TouchableOpacity
           activeOpacity={0.85}
@@ -417,7 +416,7 @@ function AddTrackModal({
       title={t("album.addTrack")}
       useScrollView={false}
       header={
-        <View style={[styles.sheetSearch, { marginHorizontal: 20 }]}>
+        <View style={styles.sheetSearch}>
           <Ionicons name="search" size={15} color={colors.faint} />
           <TextInput
             value={query}
@@ -447,7 +446,7 @@ function AddTrackModal({
       }
     >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 8 }}
+        contentContainerStyle={{ gap: 8 }}
         keyboardShouldPersistTaps="handled"
       >
         {candidates.length === 0 && (

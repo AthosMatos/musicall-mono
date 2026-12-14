@@ -1,6 +1,8 @@
 /** Circle of fifths and the key-confidence ring of the Raio-X screen. */
-import { circleOfFifths, type CircleChord, type Key, keyLabelPt } from "@/music/theory";
+import { keyLabel } from "@/features/harmony/text";
+import { circleOfFifths, type CircleChord, type Key } from "@/music/theory";
 import { colors, fonts } from "@/theme";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
@@ -44,6 +46,7 @@ function chipStyle(ch: CircleChord) {
  * progression filled, and a soft spot marks where the key sits.
  */
 export function CircleOfFifths({ keyObj, chords, size = 154 }: { keyObj: Key; chords: string[]; size?: number }) {
+  const { t } = useTranslation();
   const entries = circleOfFifths(keyObj, chords);
   const s = size / 154;
   const mid = size / 2;
@@ -54,10 +57,13 @@ export function CircleOfFifths({ keyObj, chords, size = 154 }: { keyObj: Key; ch
   const all = entries.flatMap((e) => [e.major, e.minor]);
   const inProg = all.filter((x) => x.inProgression).map((x) => x.name);
   const inKey = all.filter((x) => x.inKey && !x.inProgression).map((x) => x.name);
-  const a11y =
-    `Círculo de quintas, tom ${keyLabelPt(keyObj)}.` +
-    (inProg.length ? ` Na progressão: ${inProg.join(", ")}.` : "") +
-    (inKey.length ? ` Também do tom: ${inKey.join(", ")}.` : "");
+  const a11y = [
+    t("harmony.circle.a11y", { key: keyLabel(keyObj) }),
+    inProg.length ? t("harmony.circle.inProgression", { chords: inProg.join(", ") }) : "",
+    inKey.length ? t("harmony.circle.inKey", { chords: inKey.join(", ") }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <View accessible accessibilityLabel={a11y} style={{ width: size, height: size }}>

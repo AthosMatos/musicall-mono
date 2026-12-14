@@ -1,7 +1,7 @@
 /**
  * Chord preview audio, rendered offline in plain JS to a 16-bit PCM mono WAV (React Native has no
  * Web Audio). The app writes the bytes to a cache file (wavToBase64 + expo-file-system) and plays
- * it with expo-av.
+ * it with expo-audio.
  *
  * Voicing: bass MIDI = 40 + ((root − 4 + 12) % 12) (E2..D#3); upper notes = bass + 12 + interval,
  * folded down by octaves while > 76; strummed low → high (28 ms per string for guitars, 10 ms
@@ -25,6 +25,10 @@ export type Instrument = 'acoustic' | 'electric' | 'dist' | 'piano' | 'synth';
 export interface SynthChord {
 	root: number;
 	intervals: number[];
+	/** Exact MIDI notes to play (low to high), e.g. from a chord shape on the neck; overrides root/intervals. */
+	midi?: number[];
+	/** Start time in seconds; default: index × secondsPerChord. */
+	start?: number;
 }
 
 export interface RenderOptions {
@@ -33,6 +37,10 @@ export interface RenderOptions {
 	sampleRate?: number;
 	/** Default 1.15. */
 	secondsPerChord?: number;
+	/** Let every note ring instead of damping it when the next chord starts (arpeggios, tabs). */
+	ring?: boolean;
+	/** Exact output length in seconds (cuts or pads the tail), e.g. for a seamless loop. */
+	totalSeconds?: number;
 }
 
 interface Voice {
@@ -295,13 +303,18 @@ export function renderProgression(chords: SynthChord[], opts: RenderOptions): Fl
 	const { inst, sr, spc } = resolveOptions(opts);
 	if (!chords.length) return new Float32Array(0);
 	const v = VOICES[inst];
-	const voicings = chords.map((c) => voiceChord(c.root, c.intervals ?? [], inst));
+	const voicings = chords.map((c) => (c.midi?.length ? [...c.midi].sort((a, b) => a - b) : voiceChord(c.root, c.intervals ?? [], inst)));
 	const strum = Math.round((v.strumMs / 1000) * sr);
 	const noteLen = Math.round(v.seconds * sr);
-	const damp = Math.round(v.damp * sr);
-	const chordStart = (i: number) => Math.round(i * spc * sr);
+	const damp = opts.ring ? 0 : Math.round(v.damp * sr);
+	const chordStart = (i: number) => {
+		const at = chords[i].start;
+		return Math.round((at !== undefined && Number.isFinite(at) && at >= 0 ? at : i * spc) * sr);
+	};
 	const last = voicings.length - 1;
-	const total = chordStart(last) + strum * (voicings[last].length - 1) + noteLen + Math.round(0.02 * sr);
+	const natural = chordStart(last) + strum * Math.max(0, voicings[last].length - 1) + noteLen + Math.round(0.02 * sr);
+	const fixed = opts.totalSeconds !== undefined && Number.isFinite(opts.totalSeconds) && opts.totalSeconds > 0 ? Math.round(opts.totalSeconds * sr) : 0;
+	const total = fixed || natural;
 	const out = new Float32Array(total);
 	const rnd = mulberry32(SEED);
 

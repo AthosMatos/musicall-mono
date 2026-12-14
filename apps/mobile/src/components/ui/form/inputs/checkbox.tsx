@@ -1,3 +1,4 @@
+import { MOTION } from "@/theme/motion";
 import { appColors } from "@/theme/colors";
 import { Check } from "lucide-react-native";
 import React, { useState } from "react";
@@ -6,7 +7,7 @@ import { Pressable, View } from "react-native";
 import Animated, {
     interpolateColor,
     useAnimatedStyle,
-    withSpring
+    withTiming,
 } from "react-native-reanimated";
 import { InputContainer, InputLabel } from "./styled";
 
@@ -23,7 +24,7 @@ export const FormCheckBox = <T extends FieldValues>({ control, name, label }: Ch
     const trackColors = { on: appColors.primary, off: "transparent" };
     const trackAnimatedStyle = useAnimatedStyle(() => {
         const color = interpolateColor(isEnabled ? 1 : 0, [0, 1], [trackColors.off, trackColors.on]);
-        const colorValue = withSpring(color);
+        const colorValue = withTiming(color, MOTION.fast);
 
         return {
             backgroundColor: colorValue,

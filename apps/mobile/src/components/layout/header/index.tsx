@@ -3,6 +3,7 @@ import { useProfile } from "@/db";
 import { colors, fonts } from "@/theme";
 import { inPrimaryPageAtom } from "@root/src/atoms/pages";
 import { Image } from "expo-image";
+import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import { useAtomValue } from "jotai";
 import { ChevronLeft } from "lucide-react-native";
@@ -19,6 +20,7 @@ export const HEADER_BAR_HEIGHT = 52;
  * before the logo. Screens below it must not add their own top inset.
  */
 export default function Header() {
+  const { t } = useTranslation();
   const isInPrimaryPage = useAtomValue(inPrimaryPageAtom);
   const { top } = useSafeAreaInsets();
   const profile = useProfile();
@@ -48,7 +50,7 @@ export default function Header() {
               onPress={() => router.back()}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="Voltar"
+              accessibilityLabel={t("app.header.back")}
               style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}
             >
               <ChevronLeft size={24} color={colors.ink2} />
@@ -63,7 +65,7 @@ export default function Header() {
           onPress={() => router.push("/profile")}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Perfil"
+          accessibilityLabel={t("profile.title")}
           style={{
             width: 38,
             height: 38,

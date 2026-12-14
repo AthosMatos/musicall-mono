@@ -8,6 +8,7 @@
  * colour, a barre is drawn as one rounded bar across the strings it covers.
  */
 import { colors, fonts } from "@/theme";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 export interface FretMark {
@@ -55,6 +56,7 @@ export function Fretboard({
   capoLabel,
   fretNumbers = true,
 }: FretboardProps) {
+  const { t } = useTranslation();
   const dot = Math.round(rowHeight * 0.66);
   const nutWidth = startFret === 1 ? 6 : 2;
   const columns = Array.from({ length: fretCount }, (_, i) => startFret + i);
@@ -74,7 +76,7 @@ export function Fretboard({
             <Pressable
               disabled={!onTapOpen}
               onPress={() => onTapOpen?.(s)}
-              accessibilityLabel={`Corda ${6 - s}: ${muted ? "abafada" : open ? "solta" : "presa"}`}
+              accessibilityLabel={t("chordTools.fretboard.stringState", { n: 6 - s, state: t(muted ? "chordTools.fretboard.muted" : open ? "chordTools.fretboard.open" : "chordTools.fretboard.fretted") })}
               style={{
                 width: 52,
                 height: rowHeight,
@@ -136,7 +138,7 @@ export function Fretboard({
                     key={k}
                     disabled={!onTapCell}
                     onPress={() => onTapCell?.(s, k)}
-                    accessibilityLabel={`Corda ${6 - s}, casa ${k}`}
+                    accessibilityLabel={t("chordTools.fretboard.cell", { string: 6 - s, fret: k })}
                     style={{
                       flex: 1,
                       height: rowHeight,

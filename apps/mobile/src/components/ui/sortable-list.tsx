@@ -8,6 +8,7 @@
  */
 import { colors } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type StyleProp, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -16,12 +17,13 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  Easing,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-const SPRING = { damping: 22, stiffness: 240 };
+// Rows glide into place with no overshoot: a short ease-out, not a spring.
+const SLIDE = { duration: 180, easing: Easing.out(Easing.cubic) };
 
 type Positions = Record<string, number>;
 
@@ -104,6 +106,7 @@ function SortableRow({
   onDragChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const top = useSharedValue(initialIndex * step);
   const startTop = useSharedValue(0);
   const active = useSharedValue(false);
@@ -117,7 +120,7 @@ function SortableRow({
     () => positions.value[id],
     (current, previous) => {
       if (current === undefined || current === previous || active.value) return;
-      top.value = withSpring(current * step, SPRING);
+      top.value = withTiming(current * step, SLIDE);
     }
   );
 
@@ -147,7 +150,7 @@ function SortableRow({
     .onFinalize(() => {
       if (!active.value) return;
       active.value = false;
-      top.value = withSpring(positions.value[id] * step, SPRING);
+      top.value = withTiming(positions.value[id] * step, SLIDE);
       scheduleOnRN(setDragging, false);
       scheduleOnRN(onDrop, positions.value);
     });
@@ -158,7 +161,7 @@ function SortableRow({
     right: 0,
     height: rowHeight,
     zIndex: active.value ? 10 : 0,
-    transform: [{ translateY: top.value }, { scale: withTiming(active.value ? 1.03 : 1, { duration: 120 }) }],
+    transform: [{ translateY: top.value }, { scale: withTiming(active.value ? 1.02 : 1, { duration: 120 }) }],
     shadowColor: "#000",
     shadowOpacity: withTiming(active.value ? 0.35 : 0, { duration: 120 }),
     shadowRadius: 12,
@@ -173,7 +176,7 @@ function SortableRow({
         <GestureDetector gesture={pan}>
           <View
             hitSlop={8}
-            accessibilityLabel="Arrastar para reordenar"
+            accessibilityLabel={t("app.sortable.dragHandle")}
             style={{ width: 44, height: "100%", alignItems: "center", justifyContent: "center" }}
           >
             <Ionicons name="reorder-two" size={22} color={dragging ? colors.accent : colors.meta2} />

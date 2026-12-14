@@ -7,6 +7,8 @@ settings:
 neverBuiltDependencies:
   - unrs-resolver
 
+packageExtensionsChecksum: d4e5f0fe19ebf5ceb1f149521db11afa
+
 importers:
 
   .:
@@ -216,9 +218,9 @@ importers:
       expo:
         specifier: ~55.0.6
         version: 55.0.27(@babel/core@7.29.7)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.11)(expo-router@55.0.16)(react-dom@19.2.0)(react-native-worklets@0.7.2)(react-native@0.83.6)(react@19.2.0)(typescript@5.9.3)
-      expo-av:
-        specifier: ^16.0.8
-        version: 16.0.8(expo@55.0.27)(react-native-web@0.21.2)(react-native@0.83.6)(react@19.2.0)
+      expo-audio:
+        specifier: ~55.0.18
+        version: 55.0.18(expo-asset@55.0.17)(expo@55.0.27)(react-native@0.83.6)(react@19.2.0)
       expo-constants:
         specifier: ~55.0.7
         version: 55.0.16(expo@55.0.27)(react-native@0.83.6)
@@ -8967,6 +8969,7 @@ packages:
   /eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -9125,21 +9128,18 @@ packages:
       - supports-color
       - typescript
 
-  /expo-av@16.0.8(expo@55.0.27)(react-native-web@0.21.2)(react-native@0.83.6)(react@19.2.0):
-    resolution: {integrity: sha512-cmVPftGR/ca7XBgs7R6ky36lF3OC0/MM/lpgX/yXqfv0jASTsh7AYX9JxHCwFmF+Z6JEB1vne9FDx4GiLcGreQ==}
+  /expo-audio@55.0.18(expo-asset@55.0.17)(expo@55.0.27)(react-native@0.83.6)(react@19.2.0):
+    resolution: {integrity: sha512-izDr80hhHXkfIZn0TXdCheUhWEVRV205a6j0gdhgJ9se36C9Yo+REyaqFrEI1La4p95vPXvaH7UkAx/EGRKNHQ==}
     peerDependencies:
       expo: '*'
+      expo-asset: '*'
       react: '*'
       react-native: '*'
-      react-native-web: '*'
-    peerDependenciesMeta:
-      react-native-web:
-        optional: true
     dependencies:
       expo: 55.0.27(@babel/core@7.29.7)(@expo/dom-webview@55.0.6)(@expo/metro-runtime@55.0.11)(expo-router@55.0.16)(react-dom@19.2.0)(react-native-worklets@0.7.2)(react-native@0.83.6)(react@19.2.0)(typescript@5.9.3)
+      expo-asset: 55.0.17(expo@55.0.27)(react-native@0.83.6)(react@19.2.0)(typescript@5.9.3)
       react: 19.2.0
       react-native: 0.83.6(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.0)
-      react-native-web: 0.21.2(react-dom@19.2.0)(react@19.2.0)
     dev: false
 
   /expo-constants@55.0.16(expo@55.0.27)(react-native@0.83.6):
@@ -13504,6 +13504,8 @@ packages:
       react-native: '*'
     dependencies:
       '@babel/core': 7.29.7
+      '@babel/generator': 7.29.7
+      '@babel/parser': 7.29.7
       '@babel/plugin-transform-arrow-functions': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-class-properties': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-classes': 7.28.4(@babel/core@7.29.7)
@@ -13513,6 +13515,8 @@ packages:
       '@babel/plugin-transform-template-literals': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-unicode-regex': 7.27.1(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.27.1(@babel/core@7.29.7)
+      '@babel/traverse': 7.29.7
+      '@babel/types': 7.29.7
       convert-source-map: 2.0.0
       react: 19.2.0
       react-native: 0.83.6(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.0)

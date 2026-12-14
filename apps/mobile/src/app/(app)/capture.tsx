@@ -3,7 +3,7 @@ import { createLyricVersion, createSong, MediaAsset, Song, useObject, useQuery, 
 import { importAudioToSong } from "@/media/audio";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { Audio } from "expo-av";
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,8 @@ export default function CaptureScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const recordingRef = useRef<Audio.Recording | null>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recordingRef = useRef(false);
 
   useEffect(() => {
     if (!isRecording) return;
@@ -50,7 +51,7 @@ export default function CaptureScreen() {
   // Release the mic if we unmount mid-take.
   useEffect(() => {
     return () => {
-      void recordingRef.current?.stopAndUnloadAsync().catch(() => undefined);
+      if (recordingRef.current) void recorder.stop().catch(() => undefined);
     };
   }, []);
 
@@ -59,16 +60,15 @@ export default function CaptureScreen() {
   async function startRecording() {
     setError(null);
     try {
-      const perm = await Audio.requestPermissionsAsync();
+      const perm = await requestRecordingPermissionsAsync();
       if (!perm.granted) {
         setError(t("capture.errorPermission"));
         return;
       }
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      recordingRef.current = recording;
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      recordingRef.current = true;
       setRecordedUri(null);
       setElapsed(0);
       setSamples(IDLE_SAMPLES);
@@ -79,17 +79,16 @@ export default function CaptureScreen() {
   }
 
   async function stopRecording(): Promise<string | null> {
-    const recording = recordingRef.current;
-    if (!recording) return null;
+    if (!recordingRef.current) return null;
     setIsRecording(false);
     try {
-      await recording.stopAndUnloadAsync();
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+      await recorder.stop();
+      await setAudioModeAsync({ allowsRecording: false });
     } catch {
       // fall through — we still try to read the URI below
     }
-    const uri = recording.getURI() ?? null;
-    recordingRef.current = null;
+    const uri = recorder.uri ?? null;
+    recordingRef.current = false;
     setRecordedUri(uri);
     return uri;
   }

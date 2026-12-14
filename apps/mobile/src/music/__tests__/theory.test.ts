@@ -6,11 +6,11 @@ import {
   FEELINGS,
   harmonicFunction,
   isDiatonic,
-  keyLabelPt,
   keyName,
+  keyTonicName,
   MODES,
   modeScale,
-  modeTip,
+  modeTipNotes,
   parseKey,
   progressionMood,
   reharmonize,
@@ -86,34 +86,39 @@ test("functions, diatonic, tension", () => {
 });
 
 test("chordOrigin", () => {
-  eq(chordOrigin("A7", C).kind, "secondary");
-  eq(chordOrigin("A7", C).label, "dominante secundária (V do ii)");
-  eq(chordOrigin("Fm", C).label, "emprestado de Dó menor");
+  deepEq(chordOrigin("A7", C), { kind: "secondary", target: "ii" });
+  deepEq(chordOrigin("Fm", C), { kind: "borrowed", mode: "aeolian" });
   eq(chordOrigin("Bb", C).kind, "borrowed");
-  eq(chordOrigin("D", Am).label, "emprestado do modo dórico");
-  eq(chordOrigin("G", C).kind, "diatonic");
+  deepEq(chordOrigin("D", Am), { kind: "borrowed", mode: "dorian" });
+  deepEq(chordOrigin("G", C), { kind: "diatonic" });
+  deepEq(chordOrigin("???", C), { kind: "chromatic" });
 });
 
 test("FEELINGS: 17 in order", () => {
   eq(FEELINGS.length, 17);
-  eq(FEELINGS[0].id, "triste");
-  eq(FEELINGS[16].id, "surpresa");
-  eq(FEELINGS[15].label, "Bossa nova");
+  eq(FEELINGS[0], "sadder");
+  eq(FEELINGS[15], "bossa");
+  eq(FEELINGS[16], "surprise");
+  eq(new Set(FEELINGS).size, 17);
 });
 
 test("substitutions for D in G: ≥2 options for every feeling, deduped, never the original", () => {
   for (const f of FEELINGS) {
-    const subs = substitutions("D", G, f.id);
-    ok(subs.length >= 2 && subs.length <= 3, `${f.id}: ${subs.length}`);
-    ok(!subs.some((s) => s.chord === "D"), `${f.id} returned the original`);
-    eq(new Set(subs.map((s) => s.chord)).size, subs.length, `${f.id} dupes`);
-    ok(subs.every((s) => s.title && s.why && s.roman), `${f.id} texts`);
+    const subs = substitutions("D", G, f);
+    ok(subs.length >= 2 && subs.length <= 3, `${f}: ${subs.length}`);
+    ok(!subs.some((s) => s.chord === "D"), `${f} returned the original`);
+    eq(new Set(subs.map((s) => s.chord)).size, subs.length, `${f} dupes`);
+    ok(subs.every((s) => s.id.startsWith(`${f}.`) && s.id.length > f.length + 1 && s.roman), `${f} ids`);
   }
-  deepEq(substitutions("D", G, "triste").map((s) => s.chord), ["Dm", "Bm", "Cm"]);
-  eq(substitutions("D", G, "triste")[2].why, "Vem do Sol menor. Clássico agridoce de balada.");
-  deepEq(substitutions("D", G, "epico").map((s) => s.chord), ["F", "Eb", "Bb"]);
-  deepEq(substitutions("D", G, "epico").map((s) => s.inKey), [false, false, false]);
-  deepEq(substitutions("D", G, "surpresa").map((s) => s.chord), ["Ab7", "F#", "Bb"]);
+  deepEq(substitutions("D", G, "sadder").map((s) => s.chord), ["Dm", "Bm", "Cm"]);
+  deepEq(substitutions("D", G, "sadder").map((s) => s.id), ["sadder.minorVersion", "sadder.relativeMinor", "sadder.borrowedIv"]);
+  deepEq(substitutions("D", G, "epic").map((s) => s.chord), ["F", "Eb", "Bb"]);
+  deepEq(substitutions("D", G, "epic").map((s) => s.inKey), [false, false, false]);
+  deepEq(substitutions("D", G, "surprise").map((s) => s.chord), ["Ab7", "F#", "Bb"]);
+  // Wording that depends on the chord's third picks another id.
+  eq(substitutions("Em", G, "tenser")[0].id, "tenser.dominant");
+  eq(substitutions("D", G, "tenser")[0].id, "tenser.seventh");
+  deepEq(substitutions("Am", Am, "bossa").map((s) => s.id).slice(0, 2), ["bossa.minorSixth", "bossa.minorNinth"]);
   eq(substitutions("D", G, "nope").length, 0);
 });
 
@@ -121,19 +126,19 @@ test("substitutions in other keys and minor keys", () => {
   for (const key of [C, Am, { tonic: 3, mode: "major" } as Key, { tonic: 6, mode: "minor" } as Key]) {
     for (const chord of ["C", "Am", "E7", "F", "G"]) {
       for (const f of FEELINGS) {
-        const subs = substitutions(chord, key, f.id);
+        const subs = substitutions(chord, key, f);
         ok(subs.length <= 3);
         ok(subs.every((s) => !/##|bb/.test(s.chord.slice(1))), `odd spelling ${subs.map((s) => s.chord)}`);
       }
     }
   }
-  deepEq(substitutions("Am", Am, "epico").map((s) => s.chord), ["G", "F", "A"]);
-  ok(substitutions("Am", Am, "epico").slice(0, 2).every((s) => s.inKey));
-  eq(substitutions("Eb", { tonic: 3, mode: "major" }, "triste")[2].chord, "Abm");
+  deepEq(substitutions("Am", Am, "epic").map((s) => s.chord), ["G", "F", "A"]);
+  ok(substitutions("Am", Am, "epic").slice(0, 2).every((s) => s.inKey));
+  eq(substitutions("Eb", { tonic: 3, mode: "major" }, "sadder")[2].chord, "Abm");
   // No Cb/Fb/E#/B# chord names: bII of Eb is E, vii° of F# minor is Fdim.
-  eq(substitutions("Eb", { tonic: 3, mode: "major" }, "sombrio")[0].chord, "E");
-  eq(substitutions("F#m", { tonic: 6, mode: "minor" }, "tensao")[2].chord, "Fdim");
-  eq(substitutions("F", { tonic: 6, mode: "minor" }, "triste")[0].chord, "Fm");
+  eq(substitutions("Eb", { tonic: 3, mode: "major" }, "dark")[0].chord, "E");
+  eq(substitutions("F#m", { tonic: 6, mode: "minor" }, "tenser")[2].chord, "Fdim");
+  eq(substitutions("F", { tonic: 6, mode: "minor" }, "sadder")[0].chord, "Fm");
 });
 
 test("reharmonize by mode", () => {
@@ -152,39 +157,50 @@ test("reharmonize by mode", () => {
 
 test("modes, scales and tips", () => {
   eq(MODES.length, 7);
-  eq(MODES[0].name, "Lídio");
-  eq(MODES[6].name, "Lócrio");
-  ok(MODES.every((m) => !/\b(G|C#|F#)\b/.test(m.tip)), "generic tips");
+  deepEq(MODES.map((m) => m.id), ["lydian", "ionian", "mixolydian", "dorian", "aeolian", "phrygian", "locrian"]);
   deepEq(modeScale(G, 2).map((n) => n.note), ["G", "A", "B", "C", "D", "E", "F"]);
   deepEq(modeScale(G, 2).map((n) => n.changed), [false, false, false, false, false, false, true]);
   deepEq(modeScale(G, 3).map((n) => n.note), ["G", "A", "Bb", "C", "D", "E", "F"]);
-  ok(modeTip(G, 0).includes("(C#)") && modeTip(G, 0).includes("(A)"));
-  ok(modeTip(G, 2).includes("F#→F"));
+  deepEq(modeTipNotes(G, 0), { raised4: "C#", II: "A", IV: "C" });
+  deepEq(modeTipNotes(G, 2), { from: "F#", to: "F" });
+  deepEq(modeTipNotes(G, 3), { IV: "C" });
+  deepEq(modeTipNotes(G, 5), { flat2: "Ab" });
+  deepEq(modeTipNotes(G, 1), {});
 });
 
 test("progressionMood", () => {
-  eq(progressionMood(["C", "G", "Am", "F"], C).pattern, "I–V–vi–IV");
-  eq(progressionMood(["Am", "F", "C", "G"], C).pattern, "vi–IV–I–V");
-  eq(progressionMood(["Dm7", "G7", "Cmaj7"], C).pattern, "ii–V–I");
-  eq(progressionMood(["C", "D", "G"], G).pattern, "IV–V–I");
-  eq(progressionMood(["G", "C", "D"], G).pattern, "I–IV–V");
-  eq(progressionMood(["Am", "G", "F", "G"], Am).pattern, "i–bVII–bVI");
-  eq(progressionMood(["Am", "Dm", "Em"], Am).pattern, "i–iv–v");
-  eq(progressionMood(["Am", "F", "C", "G"], Am).pattern, "i–bVI–bIII–bVII");
-  eq(progressionMood(["C", "Am", "F", "G"], C).pattern, "I–vi–IV–V");
-  eq(progressionMood(["C", "Am", "Dm", "G7"], C).pattern, "I–vi–ii–V");
-  eq(progressionMood(["A7", "D7", "A7", "E7", "D7", "A7", "E7"], { tonic: 9, mode: "major" }).pattern, "12 compassos");
+  eq(progressionMood(["C", "G", "Am", "F"], C).numerals, "I–V–vi–IV");
+  eq(progressionMood(["C", "G", "Am", "F"], C).pattern, "popAxis");
+  eq(progressionMood(["Am", "F", "C", "G"], C).numerals, "vi–IV–I–V");
+  eq(progressionMood(["Dm7", "G7", "Cmaj7"], C).numerals, "ii–V–I");
+  eq(progressionMood(["C", "D", "G"], G).numerals, "IV–V–I");
+  eq(progressionMood(["G", "C", "D"], G).numerals, "I–IV–V");
+  eq(progressionMood(["Am", "G", "F", "G"], Am).numerals, "i–bVII–bVI");
+  eq(progressionMood(["Am", "Dm", "Em"], Am).numerals, "i–iv–v");
+  eq(progressionMood(["Am", "F", "C", "G"], Am).numerals, "i–bVI–bIII–bVII");
+  eq(progressionMood(["C", "Am", "F", "G"], C).numerals, "I–vi–IV–V");
+  eq(progressionMood(["C", "Am", "Dm", "G7"], C).numerals, "I–vi–ii–V");
+  deepEq(progressionMood(["C", "Am", "Dm", "G7"], C).tags, ["jazz", "nostalgic", "circular"]);
+  const blues = progressionMood(["A7", "D7", "A7", "E7", "D7", "A7", "E7"], { tonic: 9, mode: "major" });
+  deepEq([blues.pattern, blues.numerals, blues.generic], ["blues12", null, null]);
   const g = progressionMood(["C", "Bb", "Em"], C);
-  eq(g.pattern, null);
-  ok(g.tags.length > 0 && g.text.length > 10);
+  deepEq([g.pattern, g.numerals], [null, null]);
+  deepEq(g.generic, { start: "T", end: "T", borrowed: 1 });
+  deepEq(g.tags, ["bright", "resolved", "colorful", "calm"]);
   ok(progressionMood(["G", "C", "D"], G).tags.length >= 2);
+  deepEq(progressionMood([], C), { tags: [], pattern: null, numerals: null, generic: null });
 });
 
 test("scale suggestions", () => {
-  deepEq(scaleSuggestions(G).slice(0, 3), ["G maior pentatônica", "E menor pentatônica", "G maior (jônio)"]);
-  ok(scaleSuggestions(G, ["G", "F", "C"]).some((s) => s.startsWith("G mixolídio")));
-  ok(scaleSuggestions(Am, ["Am", "D", "Am"]).some((s) => s.startsWith("A dórico")));
-  eq(scaleSuggestions(Am)[1], "C maior pentatônica");
+  deepEq(scaleSuggestions(G).slice(0, 3), [
+    { root: "G", kind: "majorPentatonic" },
+    { root: "E", kind: "minorPentatonic" },
+    { root: "G", kind: "ionian" },
+  ]);
+  ok(scaleSuggestions(G, ["G", "F", "C"]).some((s) => s.root === "G" && s.kind === "mixolydian" && s.because === "F"));
+  ok(scaleSuggestions(Am, ["Am", "D", "Am"]).some((s) => s.root === "A" && s.kind === "dorian" && s.because === "D"));
+  deepEq(scaleSuggestions(Am)[1], { root: "C", kind: "majorPentatonic" });
+  deepEq(scaleSuggestions(Am, ["Am", "E7", "A7", "D7"]).map((s) => s.kind), ["minorPentatonic", "majorPentatonic", "aeolian", "dorian", "harmonicMinor", "blues"]);
 });
 
 test("circle of fifths", () => {
@@ -207,7 +223,9 @@ test("keys: parse, names, diatonic chords", () => {
   deepEq(parseKey("Mi♭"), { tonic: 3, mode: "major" });
   eq(parseKey("xyz"), null);
   eq(keyName({ tonic: 8, mode: "minor" }), "G#m");
-  eq(keyLabelPt(G), "Sol maior");
+  eq(keyTonicName(G), "G");
+  eq(keyTonicName({ tonic: 1, mode: "major" }), "Db");
+  eq(keyTonicName({ tonic: 1, mode: "minor" }), "C#");
   deepEq(diatonicChords(G).map((d) => d.chord), ["G", "Am", "Bm", "C", "D", "Em", "F#dim"]);
   deepEq(diatonicChords(Am, true).map((d) => d.chord), ["Am7", "Bm7b5", "Cmaj7", "Dm7", "Em7", "Fmaj7", "G7"]);
 });

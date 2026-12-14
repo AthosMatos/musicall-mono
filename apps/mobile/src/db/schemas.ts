@@ -66,6 +66,12 @@ export class Song extends Realm.Object<Song> {
   isSingle!: boolean;
   /** Print settings for the sheet PDF, as JSON (paper, orientation, …) (v2). */
   sheetCfg!: string | null;
+  /**
+   * The voicing chosen for each chord in this song, as JSON
+   * `{ "C": "x35553" }` (chord name → frets as `fretsToString` writes them).
+   * Null or a missing chord = the library's default shape (v3).
+   */
+  chordShapes!: string | null;
   createdAt!: Date;
   updatedAt!: Date;
   /** Soft delete — the trash. Non-null rows are hidden from every list. */
@@ -87,6 +93,7 @@ export class Song extends Realm.Object<Song> {
       coverMediaId: "string?",
       isSingle: { type: "bool", default: false },
       sheetCfg: "string?",
+      chordShapes: "string?",
       createdAt: "date",
       updatedAt: "date",
       deletedAt: "date?",
