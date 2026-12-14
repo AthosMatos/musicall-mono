@@ -1,34 +1,103 @@
 /**
- * The song's lyrics alone ("Letra"): only the words of the sheet, one paragraph per block — no
- * chords, section names or colours. One floating button opens the lyrics-only editor; the chords
- * and sections stay in the sheet underneath.
+ * The song's lyrics alone ("Letra"): only the words of the sheet — no chords, section names or
+ * colours. "Editar letra" turns the same view into an editor in place (same scroll position);
+ * on save the words are merged back into the sheet (music/lyrics-merge.ts), so sections and
+ * chords stay where they were.
+ *
+ * Keyboard: no per-frame resizing (that made long lyrics drop frames). When the keyboard is up
+ * the view makes room for it once, and scrolls the caret into view by measuring the text up to
+ * the caret with an invisible copy of the editor's text.
  */
-import { parseSheet, plainLines } from "@/music/markup";
+import { saveSheet, useRealm } from "@/db";
+import { Press } from "@/components/ui/press";
+import { mergePlainLyrics } from "@/music/lyrics-merge";
+import { parseSheet, plainText, serializeSheet } from "@/music/markup";
 import { colors, fonts } from "@/theme";
 import { popIn } from "@/theme/motion";
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Press } from "@/components/ui/press";
+import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 const BUTTON_HEIGHT = 48;
 const BUTTON_MARGIN = 16;
+const PAD_X = 22;
+const PAD_TOP = 24;
+/** Room kept between the caret and the keyboard. */
+const CARET_MARGIN = 72;
 
-/** Lyric lines grouped into blocks (blank lines in plainLines separate them). */
-function lyricBlocks(text: string): string[][] {
-  const blocks: string[][] = [[]];
-  for (const line of plainLines(parseSheet(text))) {
-    if (line.kind === "blank") blocks.push([]);
-    else blocks[blocks.length - 1].push(line.text);
-  }
-  return blocks.filter((b) => b.length > 0);
-}
-
-export function LyricsView({ text, onEdit, onWrite }: { text: string; onEdit: () => void; onWrite: () => void }) {
+export function LyricsView({ songId, text, onWrite }: { songId: string; text: string; onWrite: () => void }) {
   const { t } = useTranslation();
-  const blocks = useMemo(() => lyricBlocks(text), [text]);
+  const realm = useRealm();
+  const words = useMemo(() => plainText(parseSheet(text)), [text]);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(words);
+  const [kb, setKb] = useState(0);
+  const [caret, setCaret] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
+  const inputRef = useRef<TextInput>(null);
+  const scrollY = useRef(0);
+  const viewH = useRef(0);
+
+  // Follow the sheet while not editing.
+  useEffect(() => {
+    if (!editing) setValue(words);
+  }, [words, editing]);
+
+  // Keyboard height, applied once per show/hide (no per-frame layout).
+  useEffect(() => {
+    if (!editing) return;
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKb(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [editing]);
+
+  // Bring the caret into view: measured by the invisible copy below (its height = caret bottom).
+  const caretBottom = useRef(0);
+  function revealCaret() {
+    const y = PAD_TOP + caretBottom.current;
+    const visible = viewH.current - kb;
+    if (visible <= 0) return;
+    if (y + CARET_MARGIN > scrollY.current + visible) scrollRef.current?.scrollTo({ y: y + CARET_MARGIN - visible, animated: false });
+    else if (y - 40 < scrollY.current) scrollRef.current?.scrollTo({ y: Math.max(0, y - 80), animated: false });
+  }
+  useEffect(() => {
+    if (editing && kb > 0) requestAnimationFrame(revealCaret);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kb]);
+
+  function startEditing() {
+    setValue(words);
+    setEditing(true);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function finish() {
+    Keyboard.dismiss();
+    setEditing(false);
+    setKb(0);
+  }
+
+  function save() {
+    if (value !== words) {
+      const sheet = parseSheet(text);
+      const merged = mergePlainLyrics(sheet, value);
+      if (merged !== sheet) saveSheet(realm, songId, serializeSheet(merged));
+    }
+    finish();
+  }
+
+  function cancel() {
+    if (value === words) return finish();
+    Alert.alert(t("lyricsTab.discardTitle"), t("lyricsTab.discardMessage"), [
+      { text: t("lyricsTab.keepEditing"), style: "cancel" },
+      { text: t("lyricsTab.discard"), style: "destructive", onPress: () => (setValue(words), finish()) },
+    ]);
+  }
 
   // Nothing written yet: same empty state as the Sheet, into the full text editor.
   if (!text.trim()) {
@@ -44,38 +113,95 @@ export function LyricsView({ text, onEdit, onWrite }: { text: string; onEdit: ()
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        {blocks.length > 0 ? (
-          blocks.map((lines, i) => (
-            <Text key={i} selectable style={styles.block}>
-              {lines.join("\n")}
-            </Text>
-          ))
-        ) : (
-          // Chords and sections but no words yet.
-          <Text style={styles.emptyText}>{t("sheet.view.emptyLyrics")}</Text>
+      {editing && (
+        <View style={styles.editBar}>
+          <Press onPress={cancel} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.cancel}>{t("common.cancel")}</Text>
+          </Press>
+          <View style={styles.editingRow}>
+            <View style={styles.editingDot} />
+            <Text style={styles.editingText}>{t("lyricsTab.editing")}</Text>
+          </View>
+          <Press onPress={save} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.save}>{t("common.save")}</Text>
+          </Press>
+        </View>
+      )}
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.content, { paddingBottom: editing ? kb + CARET_MARGIN : styles.content.paddingBottom }]}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+        onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+      >
+        {/* One text for both modes, so switching to edit doesn't move anything. */}
+        <TextInput
+          ref={inputRef}
+          multiline
+          scrollEnabled={false}
+          editable={editing}
+          value={value}
+          onChangeText={setValue}
+          onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
+          placeholder={t("lyricsTab.placeholder")}
+          placeholderTextColor={colors.faint}
+          selectionColor={colors.accent}
+          autoCapitalize="sentences"
+          textAlignVertical="top"
+          style={styles.text}
+        />
+        {/* Invisible copy of the text up to the caret: its height is where the caret is. */}
+        {editing && (
+          <Text
+            pointerEvents="none"
+            style={[styles.text, styles.measure]}
+            onLayout={(e) => {
+              caretBottom.current = e.nativeEvent.layout.height;
+              if (kb > 0) revealCaret();
+            }}
+          >
+            {value.slice(0, caret) + "​"}
+          </Text>
         )}
       </ScrollView>
 
-      <Animated.View entering={popIn} style={styles.buttonWrap}>
-        <Press onPress={onEdit} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
-          <Ionicons name="pencil" size={16} color={colors.accentSoft} />
-          <Text style={styles.buttonText}>{t("song.menuEditLyrics")}</Text>
-        </Press>
-      </Animated.View>
+      {!editing && (
+        <Animated.View entering={popIn} style={styles.buttonWrap}>
+          <Press onPress={startEditing} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
+            <Ionicons name="pencil" size={16} color={colors.accentSoft} />
+            <Text style={styles.buttonText}>{t("song.menuEditLyrics")}</Text>
+          </Press>
+        </Animated.View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 22,
-    paddingTop: 24,
+    paddingHorizontal: PAD_X,
+    paddingTop: PAD_TOP,
     // keeps the last lines clear of the floating button
     paddingBottom: BUTTON_HEIGHT + BUTTON_MARGIN * 2 + 8,
-    gap: 22,
   },
-  block: { fontFamily: fonts.ui, fontSize: 17, lineHeight: 28, color: colors.lyric },
+  text: { fontFamily: fonts.ui, fontSize: 17, lineHeight: 28, color: colors.lyric, padding: 0, margin: 0 },
+  measure: { position: "absolute", left: PAD_X, right: PAD_X, top: PAD_TOP, opacity: 0 },
+  editBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: PAD_X,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  cancel: { fontFamily: fonts.ui, fontSize: 15, color: colors.ink2 },
+  save: { fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.accent },
+  editingRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  editingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.amber },
+  editingText: { fontFamily: fonts.mono, fontSize: 12, color: colors.amber },
   buttonWrap: { position: "absolute", right: BUTTON_MARGIN, bottom: BUTTON_MARGIN },
   button: {
     height: BUTTON_HEIGHT,

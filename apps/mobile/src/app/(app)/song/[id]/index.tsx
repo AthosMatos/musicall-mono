@@ -151,7 +151,7 @@ export default function SongDetailScreen() {
         })}
       </ScrollView>
 
-      {tab === "lyrics" && <LyricsView text={text} onEdit={() => router.push(`/song/${song.id}/lyrics-edit`)} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
+      {tab === "lyrics" && <LyricsView songId={song.id} text={text} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
 
       {tab === "sheet" && (
         <View style={{ flex: 1 }}>
