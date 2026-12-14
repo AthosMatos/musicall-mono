@@ -49,7 +49,8 @@
           "photosPermission": "O aplicativo precisa acessar suas fotos para definir a foto de perfil. / The app needs access to your photos to set your profile picture."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

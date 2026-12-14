@@ -30,7 +30,7 @@
 		"@realm/react": "^0.20.0",
 		"@sbaiahmed1/react-native-blur": "^4.6.2",
 		"expo": "~55.0.6",
-		"expo-av": "^16.0.8",
+		"expo-audio": "~55.0.18",
 		"expo-constants": "~55.0.7",
 		"expo-document-picker": "~55.0.14",
 		"expo-file-system": "~55.0.24",

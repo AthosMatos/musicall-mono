@@ -1,7 +1,7 @@
 /**
  * Chord preview audio, rendered offline in plain JS to a 16-bit PCM mono WAV (React Native has no
  * Web Audio). The app writes the bytes to a cache file (wavToBase64 + expo-file-system) and plays
- * it with expo-av.
+ * it with expo-audio.
  *
  * Voicing: bass MIDI = 40 + ((root − 4 + 12) % 12) (E2..D#3); upper notes = bass + 12 + interval,
  * folded down by octaves while > 76; strummed low → high (28 ms per string for guitars, 10 ms

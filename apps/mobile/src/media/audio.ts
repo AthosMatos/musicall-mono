@@ -2,7 +2,7 @@
  * Bringing audio into the library: probing its length, copying the bytes into
  * the document directory and recording a `MediaAsset` row for it.
  */
-import { Audio } from "expo-av";
+import { createAudioPlayer } from "expo-audio";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,10 +13,21 @@ import { audioMimeFromUri, storeFile } from "./files";
 /** Best-effort duration probe so imported files show a length like takes do. */
 export async function probeDurationSec(uri: string): Promise<number | null> {
   try {
-    const { sound, status } = await Audio.Sound.createAsync({ uri }, { shouldPlay: false });
-    const millis = status.isLoaded ? status.durationMillis : undefined;
-    await sound.unloadAsync();
-    return millis ? Math.round(millis / 1000) : null;
+    const player = createAudioPlayer({ uri });
+    const seconds = await new Promise<number | null>((resolve) => {
+      const done = (value: number | null) => {
+        clearTimeout(timer);
+        sub.remove();
+        resolve(value);
+      };
+      const timer = setTimeout(() => done(player.duration || null), 3000);
+      const sub = player.addListener("playbackStatusUpdate", (status) => {
+        if (status.isLoaded && status.duration > 0) done(status.duration);
+      });
+      if (player.isLoaded && player.duration > 0) done(player.duration);
+    });
+    player.remove();
+    return seconds ? Math.round(seconds) : null;
   } catch {
     return null;
   }

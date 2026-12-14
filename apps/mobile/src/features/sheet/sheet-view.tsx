@@ -194,6 +194,25 @@ export function SheetView({
     return { anchorText: plain.slice(a.start, b.end), start: a.start, end: b.end, before: plain.slice(lineStart, a.start).trim() };
   }
 
+  // Which section owns the open popup (menu, alternatives popover or selection).
+  const altGroup = altOpen ? resolvedAlts.find((g) => g.key === altOpen) : undefined;
+  const popupSection =
+    menu?.kind === "section"
+      ? menu.section
+      : menu
+        ? menu.ref.section
+        : selection
+          ? selection.section
+          : altGroup
+            ? altGroup.refs[altGroup.refs.length - 1]?.section
+            : undefined;
+  const popupOpen = popupSection !== undefined;
+  function closePopups() {
+    setMenu(null);
+    setAltOpen(null);
+    setSelection(null);
+  }
+
   if (!text.trim()) {
     return (
       <View style={{ padding: 24, gap: 12, alignItems: "flex-start" }}>
@@ -239,15 +258,27 @@ export function SheetView({
         ref={scrollRef}
         onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
-        onScrollBeginDrag={() => setScrolling(false)}
+        onScrollBeginDrag={() => {
+          setScrolling(false);
+          if (popupOpen) closePopups();
+        }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 110 + bottomInset, gap: 10 }}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Tapping anywhere outside an open menu, popover or selection closes it.
+            The section that owns the popup is raised above this backdrop. */}
+        {popupOpen && (
+          <Pressable
+            onPress={closePopups}
+            accessibilityLabel="Fechar"
+            style={{ position: "absolute", top: -2000, bottom: -2000, left: -16, right: -16, zIndex: 10 }}
+          />
+        )}
         <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>
           Segure numa palavra, acorde ou nome de seção para editar.
         </Text>
         {sheet.sections.map((section, si) => (
-          <View key={si} onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)}>
+          <View key={si} onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)} style={{ zIndex: popupSection === si ? 30 : 0 }}>
             <SectionCard
               section={section}
               index={si}
