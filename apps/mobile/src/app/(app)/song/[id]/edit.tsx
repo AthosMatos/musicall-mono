@@ -97,7 +97,7 @@ function Editor({
   }, [pendingSelection]);
 
   const nextVersionNumber = versionCount + 1;
-  const [label, setLabel] = useState(initialLabel ?? `v${nextVersionNumber}`);
+  const label = initialLabel ?? `v${nextVersionNumber}`;
   const [title, setTitle] = useState(songTitle);
   const [saveError, setSaveError] = useState(false);
 
@@ -171,11 +171,7 @@ function Editor({
           <View style={styles.editingRow}>
             <View style={styles.editingDot} />
             <Text style={styles.editingText}>
-              {saveError
-                ? t("lyrics.saveError")
-                : editingId
-                  ? t("lyrics.editing")
-                  : t("lyrics.newVersion")}
+              {saveError ? t("lyrics.saveError") : "letra como texto"}
             </Text>
           </View>
           <Pressable onPress={save} hitSlop={10}>
@@ -185,7 +181,7 @@ function Editor({
           </Pressable>
         </View>
 
-        {/* editable title + version label */}
+        {/* editable title (versions are no longer shown: one lyric per song) */}
         <View style={{ paddingHorizontal: 24, paddingBottom: 12 }}>
           <TextInput
             value={title}
@@ -198,19 +194,6 @@ function Editor({
             submitBehavior="blurAndSubmit"
             style={styles.title}
           />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-            <View style={styles.labelChip}>
-              <TextInput
-                value={label}
-                onChangeText={setLabel}
-                placeholder={`v${nextVersionNumber}`}
-                placeholderTextColor={colors.faint}
-                selectionColor={colors.accent}
-                maxLength={100}
-                style={styles.labelInput}
-              />
-            </View>
-          </View>
         </View>
 
         {/* mono editor */}

@@ -537,6 +537,8 @@ function SectionCard({
           );
         }
         const lineKey = `${index}-${li}`;
+        // A chord row only where the line has chords, so chordless lyrics stay tight.
+        const lineHasChords = line.words.some((w) => w.chords.length > 0);
         const menuHere = (menu?.kind === "word" || menu?.kind === "chord") && menu.ref.section === index && menu.ref.line === li;
         const sel = selection && selection.section === index && selection.line === li ? selection : null;
         const openAlt = line.words
@@ -561,7 +563,7 @@ function SectionCard({
                     }}
                     style={{ marginRight: 5 }}
                   >
-                    {chordsOn && (
+                    {chordsOn && lineHasChords && (
                       <Pressable
                         onPress={() => (chordMark ? onMenu({ kind: "chord", ref: { ...ref, at: chordMark.at }, chord: chordMark.chord }) : onMenu({ kind: "word", ref }))}
                         onLongPress={() => chordMark && onMenu({ kind: "chord", ref: { ...ref, at: chordMark.at }, chord: chordMark.chord })}
