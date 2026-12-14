@@ -17,8 +17,9 @@ import { popIn } from "@/theme/motion";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useCollapse } from "@/features/song/collapse";
 
 const BUTTON_HEIGHT = 48;
 const BUTTON_MARGIN = 16;
@@ -35,7 +36,8 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
   const [value, setValue] = useState(words);
   const [kb, setKb] = useState(0);
   const [caret, setCaret] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<Animated.ScrollView>(null);
+  const collapse = useCollapse();
   const inputRef = useRef<TextInput>(null);
   const scrollY = useRef(0);
   const viewH = useRef(0);
@@ -59,7 +61,7 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
   // Bring the caret into view: measured by the invisible copy below (its height = caret bottom).
   const caretBottom = useRef(0);
   function revealCaret() {
-    const y = PAD_TOP + caretBottom.current;
+    const y = PAD_TOP + collapse.paddingTop + caretBottom.current;
     const visible = viewH.current - kb;
     if (visible <= 0) return;
     if (y + CARET_MARGIN > scrollY.current + visible) scrollRef.current?.scrollTo({ y: y + CARET_MARGIN - visible, animated: false });
@@ -71,12 +73,15 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
   }, [kb]);
 
   function startEditing() {
+    // The song header steps aside while editing; the edit bar takes its place.
+    collapse.shift.value = collapse.max;
     setValue(words);
     setEditing(true);
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   function finish() {
+    collapse.shift.value = 0;
     Keyboard.dismiss();
     setEditing(false);
     setKb(0);
@@ -114,7 +119,7 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
   return (
     <View style={{ flex: 1 }}>
       {editing && (
-        <View style={styles.editBar}>
+        <View style={[styles.editBar, { position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, backgroundColor: colors.bg }]}>
           <Press onPress={cancel} hitSlop={10} accessibilityRole="button">
             <Text style={styles.cancel}>{t("common.cancel")}</Text>
           </Press>
@@ -127,14 +132,20 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
           </Press>
         </View>
       )}
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.content, { paddingBottom: editing ? kb + CARET_MARGIN : styles.content.paddingBottom }]}
+        contentContainerStyle={[styles.content, { paddingTop: PAD_TOP + collapse.paddingTop, paddingBottom: editing ? kb + CARET_MARGIN : styles.content.paddingBottom }]}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={32}
-        onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        // While reading, the scroll pushes the song header away; while editing it only tracks the offset.
+        onScroll={editing ? (e: { nativeEvent: { contentOffset: { y: number } } }) => (scrollY.current = e.nativeEvent.contentOffset.y) : collapse.onScroll}
         onLayout={(e) => (viewH.current = e.nativeEvent.layout.height)}
+        // Text got shorter (discarded or saved edits): don't stay scrolled past the end.
+        onContentSizeChange={(_w, h) => {
+          const max = Math.max(0, h - viewH.current);
+          if (scrollY.current > max) scrollRef.current?.scrollTo({ y: max, animated: false });
+        }}
       >
         {/* One text for both modes, so switching to edit doesn't move anything. */}
         <TextInput
@@ -156,7 +167,7 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
         {editing && (
           <Text
             pointerEvents="none"
-            style={[styles.text, styles.measure]}
+            style={[styles.text, styles.measure, { top: PAD_TOP + collapse.paddingTop }]}
             onLayout={(e) => {
               caretBottom.current = e.nativeEvent.layout.height;
               if (kb > 0) revealCaret();
@@ -165,7 +176,7 @@ export function LyricsView({ songId, text, onWrite }: { songId: string; text: st
             {value.slice(0, caret) + "​"}
           </Text>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {!editing && (
         <Animated.View entering={popIn} style={styles.buttonWrap}>
