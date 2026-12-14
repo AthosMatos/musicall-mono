@@ -41,7 +41,8 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { FadeIn, FadeInDown, FadeOut, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import { popIn } from "@/theme/motion";
 import { scheduleOnRN } from "react-native-worklets";
 import { CHORD_COLOR, cycleOf, SECTION_COLOR } from "./sheet-theme";
 
@@ -304,7 +305,7 @@ export function SheetView({
 
       {/* selection callout */}
       {selection && (
-        <Animated.View entering={ZoomIn.duration(160)} exiting={FadeOut.duration(120)} style={{ position: "absolute", left: 16, right: 16, bottom: 92 + bottomInset, flexDirection: "row", alignItems: "center", gap: 8, padding: 6, borderRadius: 14, backgroundColor: "#2c2620", borderWidth: 1, borderColor: "#3a3229" }}>
+        <Animated.View entering={popIn} exiting={FadeOut.duration(120)} style={{ position: "absolute", left: 16, right: 16, bottom: 92 + bottomInset, flexDirection: "row", alignItems: "center", gap: 8, padding: 6, borderRadius: 14, backgroundColor: "#2c2620", borderWidth: 1, borderColor: "#3a3229" }}>
           <Text style={{ flex: 1, paddingLeft: 8, fontFamily: fonts.ui, fontSize: 12, color: colors.ink3 }} numberOfLines={2}>
             Arraste as alças para ajustar o trecho
           </Text>
@@ -740,7 +741,7 @@ function MenuBody({
   }
   return (
     <Animated.View
-      entering={ZoomIn.springify().damping(18).stiffness(280)}
+      entering={popIn}
       exiting={FadeOut.duration(110)}
       style={{ backgroundColor: "#241e16", borderWidth: 1, borderColor: "#3a3229", borderRadius: 14, padding: 8, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 14 }}
     >

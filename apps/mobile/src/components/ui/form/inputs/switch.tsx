@@ -1,3 +1,4 @@
+import { MOTION } from "@/theme/motion";
 import React, { useState } from "react";
 import { type Control, Controller, type FieldValues, type Path } from "react-hook-form";
 import { Pressable } from "react-native";
@@ -6,7 +7,7 @@ import Animated, {
     interpolateColor,
     useAnimatedStyle,
     useSharedValue,
-    withSpring,
+    withTiming,
 } from "react-native-reanimated";
 import { InputContainer, InputError, InputLabel } from "./styled";
 
@@ -25,7 +26,7 @@ export const FormSwitch = <T extends FieldValues>({ control, name, label }: Swit
     const trackColors = { on: "#82cab2", off: "#fa7f7c" };
     const trackAnimatedStyle = useAnimatedStyle(() => {
         const color = interpolateColor(isEnabled ? 1 : 0, [0, 1], [trackColors.off, trackColors.on]);
-        const colorValue = withSpring(color);
+        const colorValue = withTiming(color, MOTION.fast);
 
         return {
             backgroundColor: colorValue,
@@ -35,7 +36,7 @@ export const FormSwitch = <T extends FieldValues>({ control, name, label }: Swit
 
     const thumbAnimatedStyle = useAnimatedStyle(() => {
         const moveValue = interpolate(isEnabled ? 1 : 0, [0, 1], [0, width.value - height.value]);
-        const translateValue = withSpring(moveValue);
+        const translateValue = withTiming(moveValue, MOTION.fast);
 
         return {
             transform: [{ translateX: translateValue }],

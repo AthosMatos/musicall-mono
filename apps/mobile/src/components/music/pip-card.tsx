@@ -7,7 +7,8 @@ import { colors, fonts } from "@/theme";
 import { type ReactNode, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { MOTION } from "@/theme/motion";
 
 export function PipCard({
   title,
@@ -39,7 +40,7 @@ export function PipCard({
     })
     .onEnd(() => {
       // Settle back horizontally so the card never hangs off-screen.
-      x.value = withSpring(0, { damping: 18 });
+      x.value = withTiming(0, MOTION.base);
     });
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));

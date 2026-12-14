@@ -1,10 +1,11 @@
+import { riseIn } from "@/theme/motion";
 import { inPrimaryPageAtom } from "@root/src/atoms/pages";
 import BlurView from "@sbaiahmed1/react-native-blur";
 import { usePathname } from "expo-router";
 import { useAtom } from "jotai";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tab } from "./components/tab";
 import { tabs } from "./tabs";
@@ -24,7 +25,7 @@ export default function BottomTabs() {
 
 	return (inPrimaryPage &&
 		<Animated.View
-			entering={FadeInDown.springify()}
+			entering={riseIn}
 			exiting={FadeOutDown}
 			style={{
 				// Modern string syntax

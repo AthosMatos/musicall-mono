@@ -15,7 +15,8 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, FadeOut, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { popIn } from "@/theme/motion";
 
 export interface AltAnchor {
   anchorText: string;
@@ -155,7 +156,7 @@ export function AlternativesPopover({
   const realm = useRealm();
   return (
     <Animated.View
-      entering={ZoomIn.springify().damping(18).stiffness(260)}
+      entering={popIn}
       exiting={FadeOut.duration(120)}
       style={{
         marginTop: 6,

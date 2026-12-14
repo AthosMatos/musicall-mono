@@ -13,7 +13,8 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, FadeOut, SlideInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { popIn, sheetIn } from "@/theme/motion";
 
 const STANDARD = [4, 9, 2, 7, 11, 4];
 const STRING_NAMES = ["E", "A", "D", "G", "B", "e"];
@@ -67,7 +68,7 @@ export function ChordPicker({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(10,8,5,0.55)" }} accessibilityLabel="Fechar" />
       <Animated.View
-        entering={SlideInDown.springify().damping(20)}
+        entering={sheetIn}
         style={{
           position: "absolute",
           left: 0,
@@ -197,7 +198,7 @@ export function ChordPeek({ chord, capo = 0 }: { chord: LibraryChord; capo?: num
   return (
     <Animated.View
       pointerEvents="none"
-      entering={ZoomIn.springify().damping(18).stiffness(260)}
+      entering={popIn}
       exiting={FadeOut.duration(100)}
       style={{
         position: "absolute",

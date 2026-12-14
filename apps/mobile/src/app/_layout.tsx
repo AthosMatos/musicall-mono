@@ -11,7 +11,8 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
+import Animated, { SlideOutUp } from "react-native-reanimated";
+import { dropIn } from "@/theme/motion";
 import ToastManager from "toastify-react-native";
 
 SplashScreen.preventAutoHideAsync();
@@ -19,7 +20,7 @@ SplashScreen.preventAutoHideAsync();
 const toastConfig = {
   default: (props: any) => (
     <Animated.View
-      entering={SlideInUp.springify()}
+      entering={dropIn}
       exiting={SlideOutUp}
       className="bg-white border-2 border-primary p-4 px-4 rounded-xl"
     >
