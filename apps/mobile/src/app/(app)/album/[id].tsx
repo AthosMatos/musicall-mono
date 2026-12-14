@@ -1,6 +1,7 @@
 import AppDropDown from "@/components/ui/dropDown";
 import AppModal from "@/components/ui/modal";
 import { AppText } from "@/components/ui/text";
+import { SortableList } from "@/components/ui/sortable-list";
 import { CoverArt, MonoLabel, StatusDot } from "@/components/ui/ui";
 import {
   addSongToCollection,
@@ -31,11 +32,10 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
-  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -48,64 +48,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const ROW_GAP = 8;
 
-function TrackRow({
-  song,
-  index,
-  dragging,
-  dragOffset,
-  onStartDrag,
-  onRemove,
-}: {
-  song: Song;
-  index: number;
-  dragging: boolean;
-  dragOffset: number;
-  onStartDrag: (index: number, dy: number) => void;
-  onRemove: () => void;
-}) {
+function TrackRowBody({ song, index, onLongPress }: { song: Song; index: number; onLongPress: () => void }) {
   const { t } = useTranslation();
-  // the row's index changes while dragging reorders the list — handlers read
-  // the latest value through refs instead of the creation-time closure
-  const indexRef = useRef(index);
-  indexRef.current = index;
-  const startDragRef = useRef(onStartDrag);
-  startDragRef.current = onStartDrag;
-  const responder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => startDragRef.current(indexRef.current, 0),
-      onPanResponderMove: (_evt, gesture) => startDragRef.current(indexRef.current, gesture.dy),
-      onPanResponderRelease: () => startDragRef.current(-1, 0),
-      onPanResponderTerminate: () => startDragRef.current(-1, 0),
-    })
-  );
-
   const untitled = song.status === "draft" && !song.key;
-
   return (
     <Pressable
       onPress={() => router.push(`/song/${song.id}`)}
-      onLongPress={onRemove}
-      accessibilityHint={t("album.removeTrack")}
-      style={[
-        styles.trackRow,
-        dragging && {
-          backgroundColor: colors.surfaceDrag,
-          borderColor: colors.borderDrag,
-          transform: [{ translateY: dragOffset }, { scale: 1.01 }],
-          zIndex: 10,
-          shadowColor: "#000",
-          shadowOpacity: 0.3,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 8,
-        },
-      ]}
+      onLongPress={onLongPress}
+      delayLongPress={450}
+      style={{ flex: 1, height: "100%", flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12 }}
     >
-      <View {...responder.current.panHandlers} hitSlop={8} style={{ paddingRight: 2 }}>
-        <Ionicons name="reorder-two" size={18} color={dragging ? colors.accent : colors.faint2} />
-      </View>
       <Text style={styles.trackIndex}>{index + 1}</Text>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[styles.trackTitle, untitled && { color: colors.ink2 }]} numberOfLines={1}>
@@ -143,24 +95,10 @@ export default function AlbumDetailScreen() {
     // `orderKey` captures every change to the id list; `allSongs` is live.
   }, [orderKey, allSongs]);
 
-  const [tracks, setTracks] = useState<Song[]>(storedTracks);
-  const [dragIndex, setDragIndex] = useState(-1);
-  const [dragOffset, setDragOffset] = useState(0);
+  const tracks = storedTracks;
+  const [dragging, setDragging] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const drag = useRef({ start: -1, current: -1, rowHeight: 64 + ROW_GAP });
-
-  // Adopt the stored order except while a drag is in flight. Comparing ids
-  // rather than array identity keeps this from looping on every re-render.
-  useEffect(() => {
-    if (dragIndex !== -1) return;
-    setTracks((current) =>
-      current.length === storedTracks.length &&
-      current.every((track, i) => track.id === storedTracks[i].id)
-        ? current
-        : storedTracks
-    );
-  }, [storedTracks, dragIndex]);
 
   if (!album || album.deletedAt != null) {
     return (
@@ -215,47 +153,10 @@ export default function AlbumDetailScreen() {
     ]);
   }
 
-  function handleDrag(index: number, dy: number) {
-    const d = drag.current;
-    if (index === -1) {
-      // drop: commit the new order
-      if (d.start !== -1 && d.current !== d.start) {
-        reorderCollectionSongs(
-          realm,
-          id,
-          tracks.map((track) => track.id)
-        );
-      }
-      d.start = d.current = -1;
-      setDragIndex(-1);
-      setDragOffset(0);
-      return;
-    }
-    if (d.start === -1) {
-      d.start = d.current = index;
-      setDragIndex(index);
-    }
-    const target = Math.min(tracks.length - 1, Math.max(0, d.start + Math.round(dy / d.rowHeight)));
-    if (target !== d.current) {
-      setTracks((current) => {
-        const next = [...current];
-        const [moved] = next.splice(d.current, 1);
-        next.splice(target, 0, moved);
-        return next;
-      });
-      d.current = target;
-      setDragIndex(target);
-    }
-    setDragOffset(dy - (d.current - d.start) * d.rowHeight);
-  }
-
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* nav */}
-      <View style={styles.navRow}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="chevron-back" size={24} color={colors.ink2} />
-        </Pressable>
+      <View style={[styles.navRow, { justifyContent: "flex-end", paddingTop: 6, paddingBottom: 0 }]}>
         <AppDropDown
           anchorSide="right"
           data={[
@@ -278,7 +179,7 @@ export default function AlbumDetailScreen() {
         </AppDropDown>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 14 }} scrollEnabled={dragIndex === -1}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 14 }} scrollEnabled={!dragging}>
         {/* cover header */}
         <View style={styles.coverHeader}>
           <CoverArt variant={collectionCover(album)} uri={coverFor(album)} style={styles.cover} />
@@ -340,19 +241,17 @@ export default function AlbumDetailScreen() {
               </Text>
             </View>
           ) : (
-            <View style={{ gap: ROW_GAP }}>
-              {tracks.map((song, index) => (
-                <TrackRow
-                  key={song.id}
-                  song={song}
-                  index={index}
-                  dragging={index === dragIndex}
-                  dragOffset={dragOffset}
-                  onStartDrag={handleDrag}
-                  onRemove={() => confirmRemoveTrack(song)}
-                />
-              ))}
-            </View>
+            <SortableList
+              items={tracks}
+              rowHeight={64}
+              gap={ROW_GAP}
+              rowStyle={styles.trackRow}
+              onDragChange={setDragging}
+              onReorder={(ids) => reorderCollectionSongs(realm, id, ids)}
+              renderRow={(song, index) => (
+                <TrackRowBody song={song} index={index} onLongPress={() => confirmRemoveTrack(song)} />
+              )}
+            />
           )}
         </View>
       </ScrollView>
@@ -667,11 +566,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   trackRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
     borderRadius: 11,
     backgroundColor: colors.surface,
     borderWidth: 1,

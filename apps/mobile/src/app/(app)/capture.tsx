@@ -1,10 +1,10 @@
 import { formatTime, MonoLabel, Waveform } from "@/components/ui/ui";
-import { createLyricVersion, createSong, useRealm } from "@/db";
+import { createLyricVersion, createSong, MediaAsset, Song, useObject, useQuery, useRealm } from "@/db";
 import { importAudioToSong } from "@/media/audio";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Audio } from "expo-av";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -16,6 +16,15 @@ const IDLE_SAMPLES = [30, 60, 90, 100, 70, 45, 80, 55, 35, 65];
 export default function CaptureScreen() {
   const { t } = useTranslation();
   const realm = useRealm();
+  // Opened from a song ("gravar ideia"): the take is filed under that song,
+  // so there is no title or lyric snippet to fill in.
+  const { songId = "" } = useLocalSearchParams<{ songId?: string }>();
+  const targetSong = useObject(Song, songId);
+  const target = targetSong && targetSong.deletedAt == null ? targetSong : null;
+  const songAudios = useQuery(
+    { type: MediaAsset, query: (c) => c.filtered("songId == $0 AND type == 'audio'", songId) },
+    [songId]
+  );
   const [title, setTitle] = useState("");
   const [snippet, setSnippet] = useState("");
   const [isRecording, setIsRecording] = useState(false);
@@ -96,6 +105,16 @@ export default function CaptureScreen() {
     setError(null);
     try {
       const uri = isRecording ? await stopRecording() : recordedUri;
+      if (target) {
+        if (uri) {
+          await importAudioToSong(realm, target.id, {
+            uri,
+            name: title.trim() || t("capture.ideaName", { n: songAudios.length + 1 }),
+          });
+        }
+        router.back();
+        return;
+      }
       const song = createSong(realm, {
         title: title.trim() || t("capture.untitled"),
         status: "draft",
@@ -118,13 +137,15 @@ export default function CaptureScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* header */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <Ionicons name="close" size={24} color={colors.ink2} />
         </Pressable>
-        <Text style={styles.headerTitle}>{t("capture.title")}</Text>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {target ? t("capture.titleInSong", { title: target.title }) : t("capture.title")}
+        </Text>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.faint2 }}>
             {t("common.skip")}
@@ -145,7 +166,11 @@ export default function CaptureScreen() {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={t("capture.titlePlaceholder")}
+            placeholder={
+              target
+                ? t("capture.ideaNamePlaceholder", { name: t("capture.ideaName", { n: songAudios.length + 1 }) })
+                : t("capture.titlePlaceholder")
+            }
             placeholderTextColor={colors.faint}
             selectionColor={colors.accent}
             style={styles.titleInput}
@@ -182,8 +207,8 @@ export default function CaptureScreen() {
           )}
         </View>
 
-        {/* lyric snippet */}
-        <View style={{ paddingHorizontal: 24, paddingBottom: 14 }}>
+        {/* lyric snippet — only when the take starts a new song */}
+        {!target && <View style={{ paddingHorizontal: 24, paddingBottom: 14 }}>
           <View style={styles.snippetCard}>
             <MonoLabel style={{ marginBottom: 8 }}>{t("capture.snippetLabel")}</MonoLabel>
             <TextInput
@@ -196,7 +221,12 @@ export default function CaptureScreen() {
               style={styles.snippetInput}
             />
           </View>
-        </View>
+        </View>}
+        {target && (
+          <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.meta, paddingHorizontal: 24, paddingBottom: 14 }}>
+            {t("capture.inSongHint")}
+          </Text>
+        )}
       </KeyboardAwareScrollView>
 
       {/* footer */}
@@ -212,7 +242,7 @@ export default function CaptureScreen() {
           disabled={isSaving}
         >
           <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>
-            {isSaving ? t("common.saving") : t("capture.saveDraft")}
+            {isSaving ? t("common.saving") : target ? t("capture.saveIdea") : t("capture.saveDraft")}
           </Text>
         </Pressable>
       </View>

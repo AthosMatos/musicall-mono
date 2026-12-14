@@ -82,7 +82,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 110 }}>
         <View style={styles.titleRow}>
           <Pressable onPress={() => router.back()} hitSlop={10}>

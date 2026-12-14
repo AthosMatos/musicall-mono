@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "./realm";
-import type { Collection } from "./schemas";
-import { MediaAsset } from "./schemas";
+import type { Collection, Song } from "./schemas";
+import { Collection as CollectionSchema, MediaAsset } from "./schemas";
 
 /**
  * Resolves a collection's cover picture.
@@ -53,4 +53,42 @@ export function useCollectionImages(collectionId: string) {
     },
     [collectionId]
   );
+}
+
+/**
+ * Resolves a song's cover picture (v2): a Single shows its own picture (the
+ * chosen `coverMediaId`, else its oldest image); any other song borrows the
+ * cover of the first live collection it belongs to. `null` = draw the
+ * placeholder gradient.
+ */
+export function useSongCovers(): (song: Song) => string | null {
+  const images = useQuery({
+    type: MediaAsset,
+    query: (assets) => assets.filtered("type == 'image' SORT(createdAt ASC)"),
+  });
+  const collections = useQuery({
+    type: CollectionSchema,
+    query: (c) => c.filtered("deletedAt == null SORT(createdAt ASC)"),
+  });
+  const collectionCover = useCollectionCovers();
+
+  return useMemo(() => {
+    const byAssetId = new Map<string, string>();
+    const oldestPerSong = new Map<string, string>();
+    for (const image of images) {
+      byAssetId.set(image.id, image.uri);
+      if (image.songId && !oldestPerSong.has(image.songId)) oldestPerSong.set(image.songId, image.uri);
+    }
+    return (song: Song) => {
+      if (song.isSingle) {
+        if (song.coverMediaId) {
+          const chosen = byAssetId.get(song.coverMediaId);
+          if (chosen) return chosen;
+        }
+        return oldestPerSong.get(song.id) ?? null;
+      }
+      const owner = collections.find((c) => c.songIds.includes(song.id));
+      return owner ? collectionCover(owner) : null;
+    };
+  }, [images, collections, collectionCover]);
 }

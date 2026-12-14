@@ -141,7 +141,12 @@
     "recordingName": "recording",
     "errorPermission": "microphone permission denied",
     "errorStart": "couldn't start recording",
-    "errorSave": "couldn't save"
+    "errorSave": "couldn't save",
+    "titleInSong": "New idea · {{title}}",
+    "ideaName": "Idea {{n}}",
+    "ideaNamePlaceholder": "Name (optional) · {{name}}",
+    "inSongHint": "Saved straight to this song's Audio.",
+    "saveIdea": "Save idea"
   },
   "profile": {
     "title": "Profile",

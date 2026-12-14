@@ -41,7 +41,7 @@ export default function SongsScreen() {
   const grouped = useMemo(() => groupByLetter(songs, locale), [songs, locale]);
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <View style={{ paddingHorizontal: 24, paddingTop: 18 }}>
         <Text style={styles.count}>{t("songs.count", { count: songs.length })}</Text>
         <Text style={styles.title}>{t("songs.title")}</Text>

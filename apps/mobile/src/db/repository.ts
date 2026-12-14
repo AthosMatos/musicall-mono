@@ -11,11 +11,14 @@ import type Realm from "realm";
 import {
   ChordChart,
   Collection,
+  CustomChord,
+  LyricAlternative,
   LyricVersion,
   MediaAsset,
   newId,
   PROFILE_ID,
   Song,
+  SongPart,
   Tablature,
   UserProfile,
 } from "./schemas";
@@ -65,6 +68,8 @@ export interface SongPatch {
   notes?: string | null;
   isFavorite?: boolean;
   coverMediaId?: string | null;
+  isSingle?: boolean;
+  sheetCfg?: string | null;
 }
 
 export function createSong(realm: Realm, patch: SongPatch & { title: string }): Song {
@@ -81,6 +86,8 @@ export function createSong(realm: Realm, patch: SongPatch & { title: string }): 
       notes: patch.notes ?? null,
       isFavorite: patch.isFavorite ?? false,
       coverMediaId: patch.coverMediaId ?? null,
+      isSingle: patch.isSingle ?? false,
+      sheetCfg: patch.sheetCfg ?? null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -134,6 +141,8 @@ export function purgeSong(realm: Realm, id: string): string[] {
     realm.delete(realm.objects(LyricVersion).filtered("songId == $0", id));
     realm.delete(realm.objects(ChordChart).filtered("songId == $0", id));
     realm.delete(realm.objects(Tablature).filtered("songId == $0", id));
+    realm.delete(realm.objects(SongPart).filtered("songId == $0", id));
+    realm.delete(realm.objects(LyricAlternative).filtered("songId == $0", id));
     realm.delete(assets);
     for (const collection of realm.objects(Collection)) {
       const at = collection.songIds.indexOf(id);
@@ -244,7 +253,15 @@ export function deleteChordChart(realm: Realm, id: string): void {
 export function saveTablature(
   realm: Realm,
   songId: string,
-  input: { id?: string; label: string; content: string; instrument?: string | null }
+  input: {
+    id?: string;
+    label: string;
+    content: string;
+    instrument?: string | null;
+    partId?: string | null;
+    writtenCapo?: number;
+    data?: string | null;
+  }
 ): Tablature {
   return realm.write(() => {
     touchSong(realm, songId);
@@ -252,7 +269,10 @@ export function saveTablature(
     if (existing) {
       existing.label = input.label;
       existing.content = input.content;
-      existing.instrument = input.instrument ?? null;
+      if (input.instrument !== undefined) existing.instrument = input.instrument;
+      if (input.partId !== undefined) existing.partId = input.partId;
+      if (input.writtenCapo !== undefined) existing.writtenCapo = input.writtenCapo;
+      if (input.data !== undefined) existing.data = input.data;
       return existing;
     }
     return realm.create(Tablature, {
@@ -261,6 +281,9 @@ export function saveTablature(
       label: input.label,
       content: input.content,
       instrument: input.instrument ?? null,
+      partId: input.partId ?? null,
+      writtenCapo: input.writtenCapo ?? 0,
+      data: input.data ?? null,
       createdAt: new Date(),
     });
   });
@@ -468,4 +491,242 @@ export function activeCollections(
 function touchSong(realm: Realm, songId: string): void {
   const song = realm.objectForPrimaryKey(Song, songId);
   if (song) song.updatedAt = new Date();
+}
+
+/* -------------------------------------------------------------------------- */
+/* sheet (the song's single lyric document)                                    */
+/* -------------------------------------------------------------------------- */
+
+/** The lyric version the app shows — v2 keeps exactly one per song. */
+export function primaryVersion(realm: Realm, songId: string): LyricVersion | null {
+  const versions = realm
+    .objects(LyricVersion)
+    .filtered("songId == $0 SORT(createdAt ASC)", songId);
+  return versions.find((v) => v.isPrimary) ?? versions[0] ?? null;
+}
+
+/** Writes the sheet markup into the primary version, creating it if needed. */
+export function saveSheet(realm: Realm, songId: string, content: string): void {
+  const current = primaryVersion(realm, songId);
+  realm.write(() => {
+    touchSong(realm, songId);
+    if (current) {
+      current.content = content;
+      current.isPrimary = true;
+      return;
+    }
+    realm.create(LyricVersion, {
+      id: newId(),
+      songId,
+      label: "Principal",
+      content,
+      isPrimary: true,
+      createdAt: new Date(),
+    });
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* parts                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const PART_COLORS = ["#c25e44", "#8fb8de", "#83b58f", "#cf9b3f", "#a58fd0", "#d88a4a"];
+
+/**
+ * Creates the default parts (Base, synced with the sheet, and Solo) the first
+ * time a song's chords or tabs are opened. Idempotent.
+ */
+export function ensureSongParts(realm: Realm, songId: string): void {
+  if (realm.objects(SongPart).filtered("songId == $0", songId).length > 0) return;
+  realm.write(() => {
+    const now = new Date();
+    realm.create(SongPart, {
+      id: newId(), songId, name: "Base", color: PART_COLORS[0], position: 0,
+      capo: 0, tuningId: "standard", chords: [], progressions: "[]", isSheet: true, createdAt: now,
+    });
+    realm.create(SongPart, {
+      id: newId(), songId, name: "Solo", color: PART_COLORS[1], position: 1,
+      capo: 0, tuningId: "standard", chords: [], progressions: "[]", isSheet: false, createdAt: now,
+    });
+  });
+}
+
+export function createPart(realm: Realm, songId: string, name: string): SongPart {
+  const parts = realm.objects(SongPart).filtered("songId == $0", songId);
+  return realm.write(() => {
+    touchSong(realm, songId);
+    return realm.create(SongPart, {
+      id: newId(), songId, name, color: PART_COLORS[parts.length % PART_COLORS.length],
+      position: parts.length, capo: 0, tuningId: "standard", chords: [], progressions: "[]",
+      isSheet: false, createdAt: new Date(),
+    });
+  });
+}
+
+export interface PartPatch {
+  name?: string;
+  capo?: number;
+  tuningId?: string;
+  progressions?: string;
+}
+
+export function updatePart(realm: Realm, id: string, patch: PartPatch): void {
+  const part = realm.objectForPrimaryKey(SongPart, id);
+  if (!part) return;
+  realm.write(() => {
+    Object.assign(part, patch);
+    touchSong(realm, part.songId);
+  });
+}
+
+/** Adds a chord name to the part's set (no duplicates). */
+export function addChordToPart(realm: Realm, id: string, chord: string): void {
+  const part = realm.objectForPrimaryKey(SongPart, id);
+  if (!part || part.chords.includes(chord)) return;
+  realm.write(() => {
+    part.chords.push(chord);
+    touchSong(realm, part.songId);
+  });
+}
+
+export function removeChordFromPart(realm: Realm, id: string, chord: string): void {
+  const part = realm.objectForPrimaryKey(SongPart, id);
+  if (!part) return;
+  const at = part.chords.indexOf(chord);
+  if (at === -1) return;
+  realm.write(() => {
+    part.chords.splice(at, 1);
+    touchSong(realm, part.songId);
+  });
+}
+
+/**
+ * Deletes a part and the tabs filed under it. Refuses to delete the last part
+ * or the one synced with the sheet. Returns false when refused.
+ */
+export function deletePart(realm: Realm, id: string): boolean {
+  const part = realm.objectForPrimaryKey(SongPart, id);
+  if (!part || part.isSheet) return false;
+  const siblings = realm.objects(SongPart).filtered("songId == $0", part.songId);
+  if (siblings.length <= 1) return false;
+  const { songId } = part;
+  realm.write(() => {
+    realm.delete(realm.objects(Tablature).filtered("partId == $0", id));
+    realm.delete(part);
+    touchSong(realm, songId);
+  });
+  return true;
+}
+
+/* -------------------------------------------------------------------------- */
+/* lyric alternatives                                                          */
+/* -------------------------------------------------------------------------- */
+
+export function createAlternative(
+  realm: Realm,
+  songId: string,
+  input: { anchorText: string; start: number; end: number; label: string; text: string; isFavorite?: boolean }
+): LyricAlternative {
+  return realm.write(() => {
+    touchSong(realm, songId);
+    if (input.isFavorite) clearFavorites(realm, songId, input.anchorText, input.start);
+    return realm.create(LyricAlternative, {
+      id: newId(),
+      songId,
+      anchorText: input.anchorText,
+      start: input.start,
+      end: input.end,
+      label: input.label.slice(0, 10),
+      text: input.text,
+      isFavorite: input.isFavorite ?? false,
+      createdAt: new Date(),
+    });
+  });
+}
+
+export function updateAlternative(
+  realm: Realm,
+  id: string,
+  patch: { label?: string; text?: string; start?: number; end?: number; anchorText?: string }
+): void {
+  const alt = realm.objectForPrimaryKey(LyricAlternative, id);
+  if (!alt) return;
+  realm.write(() => {
+    Object.assign(alt, patch.label !== undefined ? { ...patch, label: patch.label.slice(0, 10) } : patch);
+    touchSong(realm, alt.songId);
+  });
+}
+
+/** Stars one alternative of a range (at most one favourite per range). */
+export function toggleFavoriteAlternative(realm: Realm, id: string): void {
+  const alt = realm.objectForPrimaryKey(LyricAlternative, id);
+  if (!alt) return;
+  realm.write(() => {
+    const next = !alt.isFavorite;
+    if (next) clearFavorites(realm, alt.songId, alt.anchorText, alt.start);
+    alt.isFavorite = next;
+  });
+}
+
+export function deleteAlternative(realm: Realm, id: string): void {
+  const alt = realm.objectForPrimaryKey(LyricAlternative, id);
+  if (!alt) return;
+  const { songId } = alt;
+  realm.write(() => {
+    realm.delete(alt);
+    touchSong(realm, songId);
+  });
+}
+
+/** Must run inside an open transaction. */
+function clearFavorites(realm: Realm, songId: string, anchorText: string, start: number): void {
+  for (const other of realm
+    .objects(LyricAlternative)
+    .filtered("songId == $0 AND anchorText == $1 AND start == $2 AND isFavorite == true", songId, anchorText, start)) {
+    other.isFavorite = false;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* custom chords & preferences                                                 */
+/* -------------------------------------------------------------------------- */
+
+export function createCustomChord(
+  realm: Realm,
+  input: { name: string; frets: number[]; barre?: { fret: number; from: number } | null }
+): CustomChord {
+  return realm.write(() =>
+    realm.create(CustomChord, {
+      id: newId(),
+      name: input.name,
+      frets: input.frets.join(","),
+      barreFret: input.barre?.fret ?? null,
+      barreFrom: input.barre?.from ?? null,
+      createdAt: new Date(),
+    })
+  );
+}
+
+export function deleteCustomChord(realm: Realm, id: string): void {
+  const chord = realm.objectForPrimaryKey(CustomChord, id);
+  if (!chord) return;
+  realm.write(() => realm.delete(chord));
+}
+
+export function setPreviewSound(realm: Realm, sound: string): void {
+  const profile = getProfile(realm);
+  if (!profile) return;
+  realm.write(() => {
+    profile.previewSound = sound;
+  });
+}
+
+export function toggleHiddenChord(realm: Realm, name: string): void {
+  const profile = getProfile(realm);
+  if (!profile) return;
+  realm.write(() => {
+    const at = profile.hiddenChords.indexOf(name);
+    if (at === -1) profile.hiddenChords.push(name);
+    else profile.hiddenChords.splice(at, 1);
+  });
 }

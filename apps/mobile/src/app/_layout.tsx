@@ -1,5 +1,5 @@
 import { jotaiStore } from "@/atoms/store";
-import { hasOnboarded, RealmProvider, useProfile } from "@/db";
+import { backupDatabaseBeforeUpgrade, hasOnboarded, RealmProvider, useProfile } from "@/db";
 import { changeLanguage, isLanguage } from "@/i18n";
 import { colors } from "@/theme";
 import "@root/global.css";
@@ -7,8 +7,9 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { Provider as JotaiProvider } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Animated, { SlideInUp, SlideOutUp } from "react-native-reanimated";
 import ToastManager from "toastify-react-native";
@@ -71,7 +72,16 @@ function RootNavigator() {
 }
 
 function RootLayout() {
+  // Copy the database aside before a schema upgrade opens it (see db/realm.ts).
+  const [backedUp, setBackedUp] = useState(false);
+  useEffect(() => {
+    backupDatabaseBeforeUpgrade();
+    setBackedUp(true);
+  }, []);
+  if (!backedUp) return <DatabaseFallback />;
+
   return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
     <JotaiProvider store={jotaiStore}>
       <RealmProvider fallback={DatabaseFallback}>
         <KeyboardProvider>
@@ -88,6 +98,7 @@ function RootLayout() {
         </KeyboardProvider>
       </RealmProvider>
     </JotaiProvider>
+    </GestureHandlerRootView>
   );
 }
 

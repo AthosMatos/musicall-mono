@@ -72,7 +72,7 @@ export default function TrashScreen() {
   const isEmpty = songs.length === 0 && collections.length === 0;
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <View style={styles.titleRow}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <Ionicons name="chevron-back" size={24} color={colors.ink2} />
