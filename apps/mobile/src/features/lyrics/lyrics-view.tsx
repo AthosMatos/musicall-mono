@@ -9,7 +9,8 @@ import { popIn } from "@/theme/motion";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Press } from "@/components/ui/press";
 import Animated from "react-native-reanimated";
 
 const BUTTON_HEIGHT = 48;
@@ -34,9 +35,9 @@ export function LyricsView({ text, onEdit, onWrite }: { text: string; onEdit: ()
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>{t("sheet.view.emptyLyrics")}</Text>
-        <Pressable onPress={onWrite} style={styles.emptyAction}>
+        <Press onPress={onWrite} style={styles.emptyAction}>
           <Text style={styles.emptyActionText}>+ {t("sheet.view.writeLyrics")}</Text>
-        </Pressable>
+        </Press>
       </View>
     );
   }
@@ -57,10 +58,10 @@ export function LyricsView({ text, onEdit, onWrite }: { text: string; onEdit: ()
       </ScrollView>
 
       <Animated.View entering={popIn} style={styles.buttonWrap}>
-        <Pressable onPress={onEdit} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
+        <Press onPress={onEdit} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
           <Ionicons name="pencil" size={16} color={colors.accentSoft} />
           <Text style={styles.buttonText}>{t("song.menuEditLyrics")}</Text>
-        </Pressable>
+        </Press>
       </Animated.View>
     </View>
   );
