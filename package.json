@@ -21,6 +21,16 @@
   "pnpm": {
     "neverBuiltDependencies": [
       "unrs-resolver"
-    ]
+    ],
+    "packageExtensions": {
+      "react-native-worklets@*": {
+        "dependencies": {
+          "@babel/types": "^7.25.0",
+          "@babel/generator": "^7.25.0",
+          "@babel/traverse": "^7.25.0",
+          "@babel/parser": "^7.25.0"
+        }
+      }
+    }
   }
 }

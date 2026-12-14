@@ -7,6 +7,8 @@ settings:
 neverBuiltDependencies:
   - unrs-resolver
 
+packageExtensionsChecksum: d4e5f0fe19ebf5ceb1f149521db11afa
+
 importers:
 
   .:
@@ -13502,6 +13504,8 @@ packages:
       react-native: '*'
     dependencies:
       '@babel/core': 7.29.7
+      '@babel/generator': 7.29.7
+      '@babel/parser': 7.29.7
       '@babel/plugin-transform-arrow-functions': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-class-properties': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-classes': 7.28.4(@babel/core@7.29.7)
@@ -13511,6 +13515,8 @@ packages:
       '@babel/plugin-transform-template-literals': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-unicode-regex': 7.27.1(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.27.1(@babel/core@7.29.7)
+      '@babel/traverse': 7.29.7
+      '@babel/types': 7.29.7
       convert-source-map: 2.0.0
       react: 19.2.0
       react-native: 0.83.6(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.0)
