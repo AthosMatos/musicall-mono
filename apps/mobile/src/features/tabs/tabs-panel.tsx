@@ -11,6 +11,8 @@ import { deleteTablature, saveTablature, Song, Tablature, updatePart, useObject,
 import { remainingInStep, usePlayingStep } from "@/features/playback/hooks";
 import { tabSteps } from "@/features/playback/sequence";
 import { TransportBar } from "@/features/playback/transport-bar";
+import { useCollapse } from "@/features/song/collapse";
+import Animated from "react-native-reanimated";
 import { currentPlaybackId, type PlayStep, playSequence, stopPlayback, usePlayback } from "@/media/playback";
 import { adaptTab, type TabData } from "@/music/tab";
 import { useSongParts } from "@/hooks/useSongParts";
@@ -19,7 +21,7 @@ import { colors, fonts } from "@/theme";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Text, TextInput, View } from "react-native";
 import { Press } from "@/components/ui/press";
 import { TabCard } from "./tab-card";
 import { belongsToPart, tabBuilderHref, tabColors, tabSource, tuningChipLabel } from "./tab-utils";
@@ -46,6 +48,7 @@ export function TabsPanel({ songId }: { songId: string }) {
   const profile = useProfile();
   const { playing: anyPlaying } = usePlayback();
   const now = usePlayingStep("tab:*");
+  const collapse = useCollapse();
   const songBpm = song?.bpm ?? 90;
   useEffect(
     () => () => {
@@ -101,11 +104,10 @@ export function TabsPanel({ songId }: { songId: string }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingTop: 10 }}>
-        <PartBar songId={songId} parts={parts} selectedId={selected?.id ?? null} onSelect={select} />
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+      <Animated.ScrollView onScroll={collapse.onScroll} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: collapse.paddingTop, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <View style={{ paddingTop: 10 }}>
+          <PartBar songId={songId} parts={parts} selectedId={selected?.id ?? null} onSelect={select} />
+        </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
           <Press
             onPress={() => setTuningOpen(true)}
@@ -186,7 +188,7 @@ export function TabsPanel({ songId }: { songId: string }) {
             </Text>
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {tabs.length > 0 && <TransportBar idPrefix="tab:" idleLabel={t("playback.playAll")} songBpm={songBpm} onPlay={playAll} bottom={14} />}
 

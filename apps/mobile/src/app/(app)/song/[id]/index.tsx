@@ -18,10 +18,12 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { CollapseContext, useCollapseWith } from "@/features/song/collapse";
 
 type Tab = "lyrics" | "sheet" | "chords" | "tab" | "audio" | "images";
 
@@ -67,6 +69,15 @@ export default function SongDetailScreen() {
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   const realm = useRealm();
   const [activeTab, setActiveTab] = useState<Tab>("sheet");
+  // The header under the title: its height, and how far the tab's scroll has pushed it up.
+  const [headH, setHeadH] = useState(0);
+  const headShift = useSharedValue(0);
+  const headStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -headShift.value }] }));
+  const mediaCollapse = useCollapseWith(headShift, headH);
+  // A new tab starts with the header shown.
+  useEffect(() => {
+    headShift.value = 0;
+  }, [activeTab, headShift]);
   const [paper, setPaper] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
@@ -131,44 +142,19 @@ export default function SongDetailScreen() {
             </View>
           </AppDropDown>
         </View>
-        <View style={{ flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-          {song.key && <MetaChip>{t("song.keyChip", { key: song.key })}</MetaChip>}
-          {song.bpm != null && <MetaChip>{t("song.bpmChip", { bpm: song.bpm })}</MetaChip>}
-          {capo > 0 && <MetaChip>{t("sheet.song.capo", { n: capo })}</MetaChip>}
-          {tuning && tuning.id !== "standard" && <MetaChip>{tuningName}</MetaChip>}
-        </View>
       </View>
 
-      {/* tabs, spread across the width; they scroll sideways when they don't fit */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.tabRow}>
-        {tabs.map((key) => {
-          const active = key === tab;
-          return (
-            <Pressable key={key} onPress={() => setActiveTab(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.tab, active && styles.tabActive]}>
-              <Text style={{ fontSize: 15, fontFamily: active ? fonts.uiSemiBold : fonts.ui, color: active ? colors.ink : colors.meta }}>{t(TAB_LABEL[key])}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <View style={{ flex: 1, overflow: "hidden" }}>
+      <CollapseContext.Provider value={{ shift: headShift, top: headH }}>
 
-      {tab === "lyrics" && <LyricsView text={text} onEdit={() => router.push(`/song/${song.id}/lyrics-edit`)} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
+      {tab === "lyrics" && <LyricsView songId={song.id} text={text} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
 
       {tab === "sheet" && (
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingTop: 8 }}>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }}>
-              {[
-                { id: false, label: t("sheet.song.screen") },
-                { id: true, label: t("sheet.song.paper") },
-              ].map((o) => (
-                <Pressable key={String(o.id)} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
-                  <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: paper === o.id ? colors.ink : colors.meta }}>{o.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
           {paper ? (
+            <View style={{ flex: 1, paddingTop: headH }}>
             <PaperView song={song} text={text} tuningLabel={[tuningName, capo ? t("sheet.song.capo", { n: capo }) : ""].filter(Boolean).join(" · ")} />
+            </View>
           ) : (
             <SheetView songId={song.id} text={text} sheetPart={sheetPart} bpm={song.bpm} onEditAsText={() => router.push(`/song/${song.id}/edit`)} />
           )}
@@ -179,7 +165,7 @@ export default function SongDetailScreen() {
       {tab === "tab" && <TabsPanel songId={song.id} />}
 
       {(tab === "audio" || tab === "images") && (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 12 }}>
+        <Animated.ScrollView style={{ flex: 1 }} onScroll={mediaCollapse.onScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 24, paddingTop: 24 + headH, paddingBottom: 12 }}>
           {tab === "audio" && (
             <View style={{ gap: 14 }}>
               {audios.length > 0 ? (
@@ -258,8 +244,48 @@ export default function SongDetailScreen() {
               {imageImport.error && <Text style={styles.errorText}>{imageImport.error}</Text>}
             </View>
           )}
-        </ScrollView>
+        </Animated.ScrollView>
       )}
+      </CollapseContext.Provider>
+
+      {/* everything under the title slides away with the scroll and comes back on scroll up */}
+      <Animated.View
+        onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}
+        style={[{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: colors.bg, paddingHorizontal: 0 }, headStyle]}
+      >
+        <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 20, paddingBottom: 6, flexWrap: "wrap" }}>
+          {song.key && <MetaChip>{t("song.keyChip", { key: song.key })}</MetaChip>}
+          {song.bpm != null && <MetaChip>{t("song.bpmChip", { bpm: song.bpm })}</MetaChip>}
+          {capo > 0 && <MetaChip>{t("sheet.song.capo", { n: capo })}</MetaChip>}
+          {tuning && tuning.id !== "standard" && <MetaChip>{tuningName}</MetaChip>}
+        </View>
+      {/* tabs, spread across the width; they scroll sideways when they don't fit */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.tabRow}>
+        {tabs.map((key) => {
+          const active = key === tab;
+          return (
+            <Pressable key={key} onPress={() => setActiveTab(key)} accessibilityRole="tab" accessibilityState={{ selected: active }} style={[styles.tab, active && styles.tabActive]}>
+              <Text style={{ fontSize: 15, fontFamily: active ? fonts.uiSemiBold : fonts.ui, color: active ? colors.ink : colors.meta }}>{t(TAB_LABEL[key])}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+        {tab === "sheet" && (
+          <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingTop: 8 }}>
+            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }}>
+              {[
+                { id: false, label: t("sheet.song.screen") },
+                { id: true, label: t("sheet.song.paper") },
+              ].map((o) => (
+                <Pressable key={String(o.id)} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
+                  <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: paper === o.id ? colors.ink : colors.meta }}>{o.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+      </Animated.View>
+      </View>
 
       {tab === "audio" && audios[0] && <BottomPlayer asset={audios[0]} />}
 
