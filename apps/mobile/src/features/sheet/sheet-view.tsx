@@ -591,7 +591,8 @@ export function SheetView({
         visible={chordLineFor !== null}
         title={chordLineFor !== null && sheet.sections[chordLineFor] ? t("sheet.chordLine.title", { name: sectionName(sheet.sections[chordLineFor]) }) : ""}
         songChords={sheetChords}
-        instrument={profile?.previewSound ?? "acoustic"}
+        capo={sheetPart?.capo ?? 0}
+        shapeFor={shapeFor}
         onClose={() => setChordLineFor(null)}
         onAdd={(chords) => {
           if (chordLineFor !== null) {

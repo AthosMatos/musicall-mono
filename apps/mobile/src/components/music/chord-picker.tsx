@@ -11,7 +11,7 @@ import { parseChord } from "@/music/chords";
 import { spell } from "@/music/notes";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -33,6 +33,11 @@ export function ChordPicker({
   onOpenLibrary,
   initialMode,
   shapeFor,
+  top,
+  footer,
+  hint,
+  filterPlaceholder,
+  onSubmitQuery,
 }: {
   visible: boolean;
   title: string;
@@ -51,6 +56,18 @@ export function ChordPicker({
    * shapes. Defaults to the library's first voicing.
    */
   shapeFor?: (name: string) => LibraryChord | null;
+  /** Shown between the title and the filter (e.g. the chords picked so far). */
+  top?: ReactNode;
+  /** Replaces the "don't know / library" row. */
+  footer?: ReactNode;
+  /** Replaces the "tap to pick · hold to preview" line. */
+  hint?: string;
+  filterPlaceholder?: string;
+  /**
+   * Called when the filter is submitted (or its add button tapped once it holds
+   * several words, e.g. "Am F C G"). Return true to clear the field.
+   */
+  onSubmitQuery?: (query: string) => boolean;
 }) {
   const { t } = useTranslation();
   const lib = useChordLibrary();
@@ -83,7 +100,8 @@ export function ChordPicker({
   }, [visible, songChords.length, initialMode]);
 
   const items = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Typing a whole line ("Am F C") filters by the chord being typed.
+    const q = (onSubmitQuery ? (query.trim().split(/[\s,|;-]+/).pop() ?? "") : query.trim()).toLowerCase();
     const match = (name: string) => !q || name.toLowerCase().startsWith(q);
     // Items keep the song's spelling even when the voicing was filed under an enharmonic name.
     const shapeOf = (name: string): LibraryChord | null => {
@@ -100,7 +118,7 @@ export function ChordPicker({
       .filter((c) => match(c.name) && !seen.has(c.name) && seen.add(c.name))
       .slice(0, 60)
       .map((c) => (shapeFor ? (shapeOf(c.name) ?? c) : c));
-  }, [mode, query, songChords, lib, shapeFor]);
+  }, [mode, query, songChords, lib, shapeFor, onSubmitQuery]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -131,23 +149,32 @@ export function ChordPicker({
             <Ionicons name="close" size={20} color={colors.meta} />
           </Pressable>
         </View>
+        {top}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 46, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.bg }}>
           <Text style={{ fontFamily: fonts.mono, color: colors.meta }}>♪</Text>
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={t("chordTools.picker.filter")}
+            placeholder={filterPlaceholder ?? t("chordTools.picker.filter")}
             placeholderTextColor={colors.faint}
             autoCapitalize="characters"
             autoCorrect={false}
             selectionColor={colors.accent}
+            onSubmitEditing={onSubmitQuery ? () => onSubmitQuery(query) && setQuery("") : undefined}
+            submitBehavior={onSubmitQuery ? "submit" : undefined}
+            returnKeyType={onSubmitQuery ? "done" : undefined}
             style={{ flex: 1, color: colors.ink, fontFamily: fonts.mono, fontSize: 17 }}
           />
+          {onSubmitQuery && query.trim().includes(" ") && (
+            <Pressable onPress={() => onSubmitQuery(query) && setQuery("")} hitSlop={8} accessibilityLabel={t("sheet.chordLine.addTyped")}>
+              <Ionicons name="add-circle" size={22} color={colors.accentSoft} />
+            </Pressable>
+          )}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 11, color: colors.meta, lineHeight: 15 }}>
             {mode === "song" ? t("chordTools.picker.songChords", { count: songChords.length }) : t("chordTools.picker.allChordsHeader")}
-            {"\n"}{t("chordTools.picker.tapHold")}
+            {"\n"}{hint ?? t("chordTools.picker.tapHold")}
           </Text>
           <Pressable
             onPress={() => setMode((m) => (m === "song" ? "all" : "song"))}
@@ -198,7 +225,8 @@ export function ChordPicker({
             );
           })}
         </ScrollView>
-        {(onFindOnNeck || onOpenLibrary) && (
+        {footer}
+        {!footer && (onFindOnNeck || onOpenLibrary) && (
           <View style={{ flexDirection: "row", gap: 8 }}>
             {onFindOnNeck && (
               <Pressable onPress={onFindOnNeck} style={{ flex: 1, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
