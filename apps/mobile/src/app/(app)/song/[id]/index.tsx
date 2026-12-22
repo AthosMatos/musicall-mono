@@ -1,6 +1,6 @@
 import { SongEditModal } from "@/components/song/song-edit-modal";
 import AppDropDown from "@/components/ui/dropDown";
-import { CoverArt, formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/components/ui/ui";
+import { formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/components/ui/ui";
 import { deleteMediaAsset, MediaAsset, Song, trashSong, useObject, useQuery, useRealm } from "@/db";
 import { ChordsPanel } from "@/features/chords/chords-panel";
 import { LyricsView } from "@/features/lyrics/lyrics-view";
@@ -18,7 +18,7 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -48,11 +48,46 @@ function EmptyState({ label, action, onPress }: { label: string; action: string;
   );
 }
 
-function BottomPlayer({ asset }: { asset: MediaAsset }) {
+/**
+ * Plays one recording. Mounted with `key={asset.id}`, so picking another one
+ * releases this player (stopping its sound) and starts a fresh one.
+ */
+function BottomPlayer({
+  asset,
+  autoPlayRef,
+  toggleRef,
+  onPlayingChange,
+}: {
+  asset: MediaAsset;
+  /** Id of a recording just tapped in the list: it plays as soon as it mounts. */
+  autoPlayRef: RefObject<string | null>;
+  /** Filled with this player's play/pause, for the list's rows. */
+  toggleRef: RefObject<(() => void) | null>;
+  onPlayingChange: (playing: boolean) => void;
+}) {
   const { t } = useTranslation();
   const playback = useAudioPlayback(asset.uri, asset.durationSec);
+  const { isPlaying, toggle } = playback;
+
+  useEffect(() => {
+    toggleRef.current = () => void toggle();
+    if (autoPlayRef.current === asset.id) {
+      autoPlayRef.current = null;
+      void toggle();
+    }
+  });
+
+  useEffect(() => {
+    onPlayingChange(isPlaying);
+    return () => onPlayingChange(false);
+  }, [isPlaying, onPlayingChange]);
+
   return (
     <View style={styles.player}>
+      <Text style={styles.playerName} numberOfLines={1}>
+        {asset.label}
+      </Text>
+      <View style={styles.playerRow}>
       <PlayButton isPlaying={playback.isPlaying} onPress={() => void playback.toggle()} />
       <View style={{ flex: 1 }}>
         <Waveform samples={waveformSamples(asset.id, 12)} progress={playback.progress} height={26} onSeek={(ratio) => void playback.seek(ratio)} />
@@ -60,6 +95,7 @@ function BottomPlayer({ asset }: { asset: MediaAsset }) {
       <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.meta2 }}>
         {playback.error ? t("song.playbackError") : playback.elapsed > 0 ? formatTime(playback.elapsed) : (formatDuration(playback.duration) ?? "—")}
       </Text>
+      </View>
     </View>
   );
 }
@@ -80,6 +116,11 @@ export default function SongDetailScreen() {
   }, [activeTab, headShift]);
   const [paper, setPaper] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  // The recording loaded in the bottom player (the first one until another is tapped).
+  const [audioId, setAudioId] = useState<string | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const autoPlayRef = useRef<string | null>(null);
+  const togglePlayerRef = useRef<(() => void) | null>(null);
 
   const song = useObject(Song, id);
   const { text } = useSheetText(id);
@@ -97,12 +138,23 @@ export default function SongDetailScreen() {
   }
 
   const audios = media.filter((m) => m.type === "audio");
+  const currentAudio = audios.find((a) => a.id === audioId) ?? audios[0];
   const images = media.filter((m) => m.type === "image");
   const tabs: Tab[] = song.isSingle ? ["lyrics", "sheet", "chords", "tab", "audio", "images"] : ["lyrics", "sheet", "chords", "tab", "audio"];
   const tab = tabs.includes(activeTab) ? activeTab : "sheet";
   const tuning = TUNINGS.find((x) => x.id === (sheetPart?.tuningId ?? "standard"));
   const capo = sheetPart?.capo ?? 0;
   const tuningName = t(`chordTools.tuning.${tuning?.id ?? "standard"}`);
+
+  /** Tapping a recording plays it; tapping the one already loaded plays or pauses it. */
+  function tapAudio(assetId: string) {
+    if (assetId === currentAudio?.id) {
+      togglePlayerRef.current?.();
+      return;
+    }
+    autoPlayRef.current = assetId;
+    setAudioId(assetId);
+  }
 
   function confirmDeleteSong() {
     if (!song) return;
@@ -170,11 +222,21 @@ export default function SongDetailScreen() {
             <View style={{ gap: 14 }}>
               {audios.length > 0 ? (
                 <View style={{ gap: 8 }}>
-                  {audios.map((asset) => (
-                    <View key={asset.id} style={styles.audioRow}>
-                      <CoverArt variant="none" style={styles.audioThumb}>
-                        <Ionicons name="mic-outline" size={16} color={colors.faint} />
-                      </CoverArt>
+                  {audios.map((asset) => {
+                    const current = asset.id === currentAudio?.id;
+                    const playing = current && audioPlaying;
+                    return (
+                    <Pressable
+                      key={asset.id}
+                      onPress={() => tapAudio(asset.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${playing ? t("app.player.pause") : t("app.player.play")} ${asset.label}`}
+                      accessibilityState={{ selected: current }}
+                      style={[styles.audioRow, current && styles.audioRowCurrent]}
+                    >
+                      <View style={[styles.audioThumb, current && styles.audioThumbCurrent]}>
+                        <Ionicons name={playing ? "pause" : "play"} size={17} color={current ? colors.onAccent : colors.ink3} style={playing ? undefined : { marginLeft: 2 }} />
+                      </View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.ink2 }} numberOfLines={1}>
                           {asset.label}
@@ -192,8 +254,9 @@ export default function SongDetailScreen() {
                       >
                         <Ionicons name="trash-outline" size={16} color={colors.faint2} />
                       </Pressable>
-                    </View>
-                  ))}
+                    </Pressable>
+                    );
+                  })}
                 </View>
               ) : (
                 <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.faint }}>{t("song.emptyAudio")}</Text>
@@ -287,7 +350,9 @@ export default function SongDetailScreen() {
       </Animated.View>
       </View>
 
-      {tab === "audio" && audios[0] && <BottomPlayer asset={audios[0]} />}
+      {tab === "audio" && currentAudio && (
+        <BottomPlayer key={currentAudio.id} asset={currentAudio} autoPlayRef={autoPlayRef} toggleRef={togglePlayerRef} onPlayingChange={setAudioPlaying} />
+      )}
 
       <SongEditModal song={song} visible={editOpen} onClose={() => setEditOpen(false)} />
     </SafeAreaView>
@@ -327,7 +392,9 @@ const styles = StyleSheet.create({
     borderColor: colors.borderAlt,
     borderRadius: 14,
   },
-  audioThumb: { width: 42, height: 42, borderRadius: 9 },
+  audioRowCurrent: { borderColor: colors.accent },
+  audioThumb: { width: 42, height: 42, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.borderAlt },
+  audioThumbCurrent: { backgroundColor: colors.accent, borderColor: colors.accent },
   assetMeta: { fontFamily: fonts.mono, fontSize: 11, color: colors.meta2, marginTop: 2 },
   audioAction: {
     flexDirection: "row",
@@ -355,8 +422,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
+    gap: 8,
   },
+  playerName: { fontFamily: fonts.mono, fontSize: 11, color: colors.meta2 },
+  playerRow: { flexDirection: "row", alignItems: "center", gap: 13 },
 });
