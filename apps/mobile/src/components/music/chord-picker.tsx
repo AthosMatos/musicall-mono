@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { sheetLift, useSheetGap } from "@/hooks/useSheetGap";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -77,15 +78,13 @@ export function ChordPicker({
   const keyboard = useModalKeyboard(visible);
   const insets = useSafeAreaInsets();
   const { overlap, windowHeight } = keyboard;
+  const { bottom, side, left, right } = useSheetGap();
   const sheetKeyboardStyle = useAnimatedStyle(() => {
-    // The sheet reaches the screen bottom; its padding clears the home indicator /
-    // navigation bar, which the keyboard covers once it is up.
-    const paddingBottom = 16 + Math.max(0, insets.bottom - overlap.value);
-    if (windowHeight.value === 0) return { bottom: overlap.value, paddingBottom };
+    const lift = sheetLift({ bottom, side }, overlap.value);
+    if (windowHeight.value === 0) return { bottom: lift };
     return {
-      bottom: overlap.value,
-      paddingBottom,
-      maxHeight: Math.min(windowHeight.value * 0.78, windowHeight.value - overlap.value - insets.top - 12),
+      bottom: lift,
+      maxHeight: Math.min(windowHeight.value * 0.78, windowHeight.value - lift - insets.top - 12),
     };
   });
   const [mode, setMode] = useState<"song" | "all">("song");
@@ -128,17 +127,17 @@ export function ChordPicker({
         entering={sheetIn}
         style={[{
           position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left,
+          right,
+          bottom,
           maxHeight: "78%",
           backgroundColor: colors.surfaceAlt,
-          borderTopWidth: 1,
-          borderTopColor: colors.borderStrong,
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
+          borderWidth: 1,
+          borderColor: colors.borderStrong,
+          borderRadius: 22,
           paddingHorizontal: 16,
           paddingTop: 10,
+          paddingBottom: 16,
           gap: 12,
         }, sheetKeyboardStyle]}
       >
@@ -230,7 +229,7 @@ export function ChordPicker({
           <View style={{ flexDirection: "row", gap: 8 }}>
             {onFindOnNeck && (
               <Pressable onPress={onFindOnNeck} style={{ flex: 1, height: 44, borderRadius: 11, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{t("chordTools.picker.dontKnow")}</Text>
+                <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 15, textAlign: "center", paddingHorizontal: 10, color: colors.ink3 }}>{t("chordTools.picker.dontKnow")}</Text>
               </Pressable>
             )}
             {onOpenLibrary && (

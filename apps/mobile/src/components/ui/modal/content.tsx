@@ -1,9 +1,10 @@
 /**
- * The app's bottom sheet: attached to the bottom edge, with the chord picker's
+ * The app's bottom sheet: floating above the bottom edge (see useSheetGap), with the chord picker's
  * spacing (handle, title row with ✕, 16 side padding, 12 between blocks) and
  * the neon accent border and inner glow.
  */
 import { useModalKeyboard } from "@/hooks/useModalKeyboard";
+import { sheetLift, useSheetGap } from "@/hooks/useSheetGap";
 import { colors, fonts } from "@/theme";
 import { EASE_OUT, MOTION } from "@/theme/motion";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,6 +37,7 @@ export const AppModalContent = (props: AppModalProps) => {
 	} = props;
 	const { t } = useTranslation();
 	const insets = useSafeAreaInsets();
+	const { bottom, side, left, right } = useSheetGap();
 	const containerBottom = useSharedValue<DimensionValue>("-100%");
 	// Inside a native Modal the keyboard would cover the sheet. It rises above
 	// the keyboard and gets shorter, so a tall sheet never pushes its top (often
@@ -44,17 +46,14 @@ export const AppModalContent = (props: AppModalProps) => {
 	const { overlap, windowHeight } = keyboard;
 
 	const containerAnimatedStyle = useAnimatedStyle(() => {
-		// The bottom padding clears the home indicator / navigation bar, which the
-		// keyboard covers once it is up.
-		const paddingBottom = 16 + Math.max(0, insets.bottom - overlap.value);
-		const room = windowHeight.value - overlap.value - insets.top - 12;
+		const lift = sheetLift({ bottom, side }, overlap.value);
+		const room = windowHeight.value - lift - insets.top - 12;
 		return {
 			bottom: containerBottom.value,
-			transform: [{ translateY: -overlap.value }],
-			paddingBottom,
+			transform: [{ translateY: bottom - lift }],
 			maxHeight: windowHeight.value > 0 ? Math.min(height, room) : height,
 		};
-	}, [containerBottom, overlap, windowHeight, insets.top, insets.bottom, height]);
+	}, [containerBottom, overlap, windowHeight, insets.top, bottom, side, height]);
 
 	useEffect(() => {
 		containerBottom.value = withTiming(visible ? "0%" : "-100%", { duration: 240, easing: EASE_OUT });
@@ -94,7 +93,7 @@ export const AppModalContent = (props: AppModalProps) => {
 	return (
 		<>
 			<View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={keyboard.onWindowLayout} />
-			<Reanimated.View style={[styles.sheet, containerAnimatedStyle]}>
+			<Reanimated.View style={[styles.sheet, { left, right, marginBottom: bottom }, containerAnimatedStyle]}>
 				<View style={styles.handle} />
 
 				{hasTitleRow && (
@@ -149,16 +148,13 @@ export const AppModalContent = (props: AppModalProps) => {
 const styles = StyleSheet.create({
 	sheet: {
 		position: "absolute",
-		left: 0,
-		right: 0,
 		backgroundColor: colors.bg,
-		borderTopLeftRadius: 22,
-		borderTopRightRadius: 22,
+		borderRadius: 22,
 		borderWidth: 1,
-		borderBottomWidth: 0,
 		borderColor: colors.accentSoft,
 		overflow: "hidden",
 		paddingTop: 10,
+		paddingBottom: 16,
 		paddingHorizontal: 16,
 		gap: 12,
 		// neon inner glow — mirrors the bottom tabs inset shadow
