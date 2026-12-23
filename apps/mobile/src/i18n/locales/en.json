@@ -246,7 +246,8 @@
       "noteAdded": "Note added",
       "newSection": "New section: {{type}}",
       "chordAtLineEnd": "{{chord}} now sits at the end of the line",
-      "sectionAdded": "New section: {{type}}"
+      "sectionAdded": "New section: {{type}}",
+      "sectionDeleted": "{{name}} deleted"
     },
     "menu": {
       "chord": "Chord",
@@ -264,7 +265,8 @@
       "remove": "Remove",
       "sectionType": "Section type",
       "chordAtEnd": "Chord at end",
-      "whatSection": "Which section is this?"
+      "whatSection": "Which section is this?",
+      "deleteSection": "Delete section"
     },
     "picker": {
       "title": "Chord over “{{word}}”",

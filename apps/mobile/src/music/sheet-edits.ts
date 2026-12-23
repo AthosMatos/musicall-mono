@@ -138,3 +138,16 @@ export function removeLine(sheet: Sheet, ref: LineRef): Sheet {
     sec.lines.splice(ref.line, 1);
   });
 }
+
+/**
+ * Removes one block. When it carried the [tag] of a section with more stanzas, the next
+ * stanza takes the tag over (with its chords, notes and repeat), so it stays that section.
+ */
+export function removeSection(sheet: Sheet, sectionIdx: number): Sheet {
+  const gone = sheet.sections[sectionIdx];
+  if (!gone) return sheet;
+  const sections = sheet.sections.filter((_, i) => i !== sectionIdx);
+  const next = sections[sectionIdx];
+  if (!gone.headerless && next && next.headerless && next.type === gone.type) sections[sectionIdx] = { ...gone, lines: next.lines };
+  return { ...sheet, sections };
+}

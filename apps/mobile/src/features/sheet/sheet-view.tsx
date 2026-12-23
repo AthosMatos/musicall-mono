@@ -53,11 +53,12 @@ import { Needle } from "@/features/playback/needle";
 import { TransportBar } from "@/features/playback/transport-bar";
 import { currentPlaybackId, playSequence, stopPlayback, usePlayback } from "@/media/playback";
 import { getTuning } from "@/music/notes";
-import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, setLineEndChord } from "@/music/sheet-edits";
+import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, removeSection, setLineEndChord } from "@/music/sheet-edits";
 import { ChordLineBuilder } from "./chord-line-builder";
 import { scheduleOnRN } from "react-native-worklets";
 import { CHORD_COLOR, cycleOf, SECTION_COLOR, sectionTagStyle } from "./sheet-theme";
 import { SectionFrame } from "./section-frame";
+import { SwipeToDelete } from "./swipe-to-delete";
 
 type Menu =
   | { kind: "word"; ref: WordRef }
@@ -116,6 +117,8 @@ export function SheetView({
   const [addTextValue, setAddTextValue] = useState("");
   const [chordLineFor, setChordLineFor] = useState<number | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // The section slid aside, showing its Delete button.
+  const [swiped, setSwiped] = useState<number | null>(null);
   const [altModal, setAltModal] = useState<{ anchor: AltAnchor; editing: LyricAlternative | null } | null>(null);
   const [altOpen, setAltOpen] = useState<string | null>(null);
   const [noteFor, setNoteFor] = useState<WordRef | null>(null);
@@ -229,6 +232,17 @@ export function SheetView({
     setToast({ text: message, undo: before });
   }
 
+  function deleteSection(si: number) {
+    const gone = sheet.sections[si];
+    setSwiped(null);
+    if (!gone) return;
+    // What is playing points at sections by position.
+    if (currentPlaybackId()?.startsWith("sheet:")) stopPlayback();
+    // With nothing left to scroll, a hidden header could not be brought back.
+    if (sheet.sections.length === 1) headerShift.value = 0;
+    commit(removeSection(sheet, si), t("sheet.toast.sectionDeleted", { name: sectionName(gone) }));
+  }
+
   function undo() {
     if (toast?.undo != null) saveSheet(realm, songId, toast.undo);
     setToast(null);
@@ -282,13 +296,14 @@ export function SheetView({
           ? selection.section
           : altGroup
             ? altGroup.refs[altGroup.refs.length - 1]?.section
-            : undefined;
+            : (swiped ?? undefined);
   const popupOpen = popupSection !== undefined || gapAt !== null;
   function closePopups() {
     setGapAt(null);
     setMenu(null);
     setAltOpen(null);
     setSelection(null);
+    setSwiped(null);
   }
   const popupOpenRef = useRef(popupOpen);
   popupOpenRef.current = popupOpen;
@@ -308,13 +323,26 @@ export function SheetView({
   });
 
 
+  const toastView = toast && (
+    <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOut.duration(140)} style={{ position: "absolute", left: 16, right: 16, bottom: 82 + bottomInset, minHeight: 48, borderRadius: 14, backgroundColor: "#2c2620", borderWidth: 1, borderColor: "#3a3229", flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 6 }}>
+      <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.ink, paddingVertical: 8 }}>{toast.text}</Text>
+      {toast.undo != null && (
+        <Pressable onPress={undo} style={{ height: 36, paddingHorizontal: 12, justifyContent: "center" }}>
+          <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: "#f2c06c" }}>{t("sheet.toast.undo")}</Text>
+        </Pressable>
+      )}
+    </Animated.View>
+  );
+
   if (!text.trim()) {
     return (
-      <View style={{ padding: 24, gap: 12, alignItems: "flex-start" }}>
+      <View style={{ flex: 1, padding: 24, paddingTop: songTop + 24, gap: 12, alignItems: "flex-start" }}>
         <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.meta }}>{t("sheet.view.emptyLyrics")}</Text>
         <Pressable onPress={onEditAsText} style={{ borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDashed, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.ink3 }}>+ {t("sheet.view.writeLyrics")}</Text>
         </Pressable>
+        {/* Deleting the last section lands here: Undo must still be reachable. */}
+        {toastView}
       </View>
     );
   }
@@ -393,7 +421,8 @@ export function SheetView({
           {t("sheet.view.hint")}
         </Text>
         {sheet.sections.map((section, si) => (
-          <Fragment key={si}>
+          // Adding or deleting a section starts the rows afresh, so none inherits a slid-away one.
+          <Fragment key={`${sheet.sections.length}-${si}`}>
           <SectionGap
             open={gapAt === si}
             hint={si === 0}
@@ -403,6 +432,13 @@ export function SheetView({
             onPick={(type) => (setGapAt(null), setNewSecText(""), setNewSec({ at: si, type }))}
           />
           <View onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)} style={{ zIndex: popupSection === si ? 30 : 0 }}>
+            <SwipeToDelete
+              open={swiped === si}
+              enabled={!selection && (!popupOpen || swiped === si)}
+              label={`${t("sheet.menu.deleteSection")}: ${sectionName(section)}`}
+              onOpenChange={(open) => setSwiped(open ? si : null)}
+              onDelete={() => deleteSection(si)}
+            >
             <SectionCard
               section={section}
               index={si}
@@ -472,10 +508,12 @@ export function SheetView({
                   onAddText={(si) => (setMenu(null), setAddTextValue(""), setAddTextFor(si))}
                   onAddChords={(si) => (setMenu(null), setChordLineFor(si))}
                   onSeeChord={(chord) => (setMenu(null), router.push({ pathname: "/chord", params: { name: chord, songId } }))}
+                  onDeleteSection={deleteSection}
                   onSetType={(s, type) => commit(setSectionType(sheet, s, type), t("sheet.toast.sectionTypeChanged", { type: sectionTypeName(type) }))}
                 />
               )}
             />
+            </SwipeToDelete>
           </View>
           </Fragment>
         ))}
@@ -535,16 +573,7 @@ export function SheetView({
         </>
       )}
 
-      {toast && (
-        <Animated.View entering={FadeInDown.duration(180)} exiting={FadeOut.duration(140)} style={{ position: "absolute", left: 16, right: 16, bottom: 82 + bottomInset, minHeight: 48, borderRadius: 14, backgroundColor: "#2c2620", borderWidth: 1, borderColor: "#3a3229", flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 6 }}>
-          <Text style={{ flex: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.ink, paddingVertical: 8 }}>{toast.text}</Text>
-          {toast.undo != null && (
-            <Pressable onPress={undo} style={{ height: 36, paddingHorizontal: 12, justifyContent: "center" }}>
-              <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, color: "#f2c06c" }}>{t("sheet.toast.undo")}</Text>
-            </Pressable>
-          )}
-        </Animated.View>
-      )}
+      {toastView}
 
       <ChordPicker
         shapeFor={shapeFor}
@@ -1077,6 +1106,7 @@ function MenuBody({
   onAddChords,
   onSeeChord,
   onSetType,
+  onDeleteSection,
 }: {
   menu: Menu;
   sheet: Sheet;
@@ -1094,6 +1124,7 @@ function MenuBody({
   onAddChords: (section: number) => void;
   onSeeChord: (chord: string) => void;
   onSetType: (section: number, type: SectionType) => void;
+  onDeleteSection: (section: number) => void;
 }) {
   const { t } = useTranslation();
   if (!menu) return null;
@@ -1141,6 +1172,7 @@ function MenuBody({
         </Pressable>
       </View>
       {menu.kind === "section" ? (
+        <>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {SECTION_TYPES.map((type) => (
             <Pressable key={type} onPress={() => onSetType(menu.section, type)} style={{ height: 34, paddingHorizontal: 10, borderRadius: 9, borderWidth: 1, borderColor: SECTION_COLOR[type], backgroundColor: sheet.sections[menu.section].type === type ? "rgba(255,255,255,0.08)" : "transparent", justifyContent: "center" }}>
@@ -1148,6 +1180,11 @@ function MenuBody({
             </Pressable>
           ))}
         </View>
+        <Pressable onPress={() => onDeleteSection(menu.section)} accessibilityRole="button" style={{ marginTop: 8, height: 42, borderTopWidth: 1, borderTopColor: "#3a3229", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6 }}>
+          <Ionicons name="trash-outline" size={15} color={colors.highlight} />
+          <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.highlight }}>{t("sheet.menu.deleteSection")}</Text>
+        </Pressable>
+        </>
       ) : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {items.map((it) => (
