@@ -10,6 +10,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tab } from "./components/tab";
 import { tabs } from "./tabs";
 
+/** The bar's size and its distance from the safe area, for screens that place things above it. */
+export const BAR_HEIGHT = 68;
+export const BAR_BOTTOM = 12;
+
 export default function BottomTabs() {
 	const pathname = usePathname();
 	const [inPrimaryPage, setInPrimaryPage] = useAtom(inPrimaryPageAtom)
@@ -31,11 +35,12 @@ export default function BottomTabs() {
 				// Modern string syntax
 				boxShadow: '0px 0px 32px rgba(242, 88, 49, 0.162)',
 				position: "absolute",
-				bottom: bottom + 12,
+				bottom: bottom + BAR_BOTTOM,
 				borderRadius: 34,
 				alignSelf: "center",
-				width: "50%",
-				height: 68,
+				width: "68%",
+				maxWidth: 300,
+				height: BAR_HEIGHT,
 				overflow: "hidden",
 
 

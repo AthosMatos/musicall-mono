@@ -1,4 +1,6 @@
+import { AddToAlbumModal } from "@/components/song/add-to-album-modal";
 import { SongEditModal } from "@/components/song/song-edit-modal";
+import { BackButton } from "@/components/ui/back-button";
 import AppDropDown from "@/components/ui/dropDown";
 import { formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/components/ui/ui";
 import { deleteMediaAsset, MediaAsset, Song, trashSong, useObject, useQuery, useRealm } from "@/db";
@@ -116,6 +118,7 @@ export default function SongDetailScreen() {
   }, [activeTab, headShift]);
   const [paper, setPaper] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
   // The recording loaded in the bottom player (the first one until another is tapped).
   const [audioId, setAudioId] = useState<string | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
@@ -132,6 +135,7 @@ export default function SongDetailScreen() {
   if (!song || song.deletedAt != null) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.loadingText}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );
@@ -174,9 +178,10 @@ export default function SongDetailScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      {/* title row — the screen menu lives here now that the header is global */}
+      {/* title row */}
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BackButton style={{ marginRight: -6 }} />
           <Text style={styles.title} numberOfLines={1}>
             {song.title}
           </Text>
@@ -185,6 +190,7 @@ export default function SongDetailScreen() {
             anchorSide="right"
             data={[
               { label: t("sheet.song.menuEditSong"), icon: <Ionicons name="pencil" size={16} color={colors.ink3} />, onPress: () => setEditOpen(true) },
+              { label: t("song.addToAlbum"), icon: <Ionicons name="albums-outline" size={16} color={colors.ink3} />, onPress: () => setAlbumOpen(true) },
               { label: t("sheet.song.menuEditAsText"), icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push(`/song/${song.id}/edit`) },
               { label: t("song.menuDeleteSong"), icon: <Ionicons name="trash-outline" size={16} color={colors.highlight} />, textColor: colors.highlight, onPress: confirmDeleteSong },
             ]}
@@ -354,6 +360,7 @@ export default function SongDetailScreen() {
         <BottomPlayer key={currentAudio.id} asset={currentAudio} autoPlayRef={autoPlayRef} toggleRef={togglePlayerRef} onPlayingChange={setAudioPlaying} />
       )}
 
+      <AddToAlbumModal songId={song.id} visible={albumOpen} onClose={() => setAlbumOpen(false)} />
       <SongEditModal song={song} visible={editOpen} onClose={() => setEditOpen(false)} />
     </SafeAreaView>
   );

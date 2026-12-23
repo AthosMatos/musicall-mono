@@ -3,6 +3,7 @@
  * a Pestana tool for barres) and the app names the chord. Save it to the
  * song's part and/or to your chord library.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { Fretboard } from "@/components/music/fretboard";
 import { addChordToPart, createCustomChord, SongPart, useObject, useRealm } from "@/db";
 import { useChordLibrary } from "@/hooks/useChordLibrary";
@@ -73,6 +74,7 @@ export default function ChordFinderScreen() {
       {/* Keeps the name field (and the save button under it) above the keyboard. */}
       <KeyboardAwareScrollView bottomOffset={90} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 }}>
+          <BackButton style={{ marginRight: -6 }} />
           <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>{t("chordTools.finder.title")}</Text>
           <SmallButton label={t("chordTools.finder.clear")} onPress={() => (setFrets([0, 0, 0, 0, 0, 0]), setBarre(null), setNameEdited(false))} />
           <SmallButton

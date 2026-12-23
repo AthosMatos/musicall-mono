@@ -1,6 +1,7 @@
 
 import { colors } from "@/theme";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { TouchableOpacity } from "react-native";
 import type { TabProps } from "../types";
 
@@ -10,7 +11,8 @@ const tabColors = {
 };
 
 export const Tab = (props: TabProps) => {
-	const { path, icon, selected, onPress } = props;
+	const { path, label, icon, selected, onPress } = props;
+	const { t } = useTranslation();
 
 	const handlePress = () => {
 		onPress?.();
@@ -23,6 +25,9 @@ export const Tab = (props: TabProps) => {
 		<TouchableOpacity
 			activeOpacity={0.5}
 			disabled={selected}
+			accessibilityRole="tab"
+			accessibilityLabel={t(label)}
+			accessibilityState={{ selected: !!selected }}
 			hitSlop={10}
 			onPress={() => {
 				/* if (allowIcognito) { handlePress() }

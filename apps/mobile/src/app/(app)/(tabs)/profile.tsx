@@ -85,9 +85,6 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 110 }}>
         <View style={styles.titleRow}>
-          <Pressable onPress={() => router.back()} hitSlop={10}>
-            <Ionicons name="chevron-back" size={24} color={colors.ink2} />
-          </Pressable>
           <Text style={styles.title}>{t("profile.title")}</Text>
         </View>
 

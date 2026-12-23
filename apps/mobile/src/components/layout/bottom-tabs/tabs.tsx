@@ -1,5 +1,6 @@
 import { DiscAlbum, Home, Music4 } from "lucide-react-native";
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { ProfileAvatar } from "./components/profile-avatar";
 import type { TabType } from "./types";
 
 const iconSize = 22;
@@ -23,14 +24,22 @@ const AnimatedIcon = ({ icon, selected }: { icon: React.ReactNode; selected?: bo
 export const tabs: TabType[] = [
 	{
 		path: "/home",
+		label: "app.nav.home",
 		icon: ({ color, selected }) => <AnimatedIcon icon={<Home stroke={color} strokeWidth={selected ? selectedStrokeWidth : strokeWidth} size={iconSize} color={color} />} selected={selected} />,
 	},
 	{
 		path: "/albums",
+		label: "albums.title",
 		icon: ({ color, selected }) => <AnimatedIcon icon={<DiscAlbum stroke={color} strokeWidth={selected ? selectedStrokeWidth : strokeWidth} size={iconSize} color={color} />} selected={selected} />,
 	},
 	{
 		path: "/songs",
+		label: "songs.title",
 		icon: ({ color, selected }) => <AnimatedIcon icon={<Music4 stroke={color} strokeWidth={selected ? selectedStrokeWidth : strokeWidth} size={iconSize} color={color} />} selected={selected} />,
+	},
+	{
+		path: "/profile",
+		label: "profile.title",
+		icon: ({ selected }) => <ProfileAvatar selected={selected} />,
 	}
 ];

@@ -83,7 +83,10 @@
     "importAudio": "import from device",
     "importing": "importing…",
     "playbackError": "error",
-    "titlePlaceholder": "Song title"
+    "titlePlaceholder": "Song title",
+    "addToAlbum": "Add to album",
+    "noAlbums": "You have no albums yet.",
+    "createAlbum": "Create"
   },
   "lyrics": {
     "editing": "editing",
@@ -1351,6 +1354,9 @@
     },
     "header": {
       "back": "Back"
+    },
+    "nav": {
+      "home": "Home"
     }
   },
   "playback": {
