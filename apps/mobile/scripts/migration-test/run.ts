@@ -2,9 +2,10 @@ import Realm from "realm";
 import * as fs from "fs";
 import * as V1 from "./v1/schemas";
 import * as V2 from "./v2/schemas";
+import * as V3 from "./v3/schemas";
 import * as Current from "../../src/db/schemas";
 import { backupFileName, migrate, SCHEMA_VERSION } from "../../src/db/migrations";
-import { getSongChordShapes, setSongChordShape } from "../../src/db/repository";
+import { createPart, getSongChordShapes, restoreSheets, saveSheet, setSongChordShape, setSongStrum, startPartSheet } from "../../src/db/repository";
 
 const root = process.argv[2];
 for (const f of fs.readdirSync(root)) if (f.startsWith("test.realm") || f.startsWith("case-")) fs.rmSync(root + "/" + f, { recursive: true, force: true });
@@ -66,15 +67,17 @@ const openCurrent = (path: string) =>
 
 const chordShapesOfAllSongs = (realm: Realm) => realm.objects("Song").map((s: any) => s.chordShapes);
 
-eq("current schema version is 3", SCHEMA_VERSION, 3);
+eq("current schema version is 4", SCHEMA_VERSION, 4);
+eq("Song.strum and SongPart.sheet are optional", [(Current.Song.schema.properties as any).strum, (Current.SongPart.schema.properties as any).sheet], ["string?", "string?"]);
 eq("Song has the new optional chordShapes property", (Current.Song.schema.properties as any).chordShapes, "string?");
 eq("backup name for a v1 file", backupFileName(1), "musicall.backup-v1.realm");
 eq("backup name for a v2 file", backupFileName(2), "musicall.backup-v2.realm");
+eq("backup name for a v3 file", backupFileName(3), "musicall.backup-v3.realm");
 eq("no backup when the file is already current", backupFileName(SCHEMA_VERSION), null);
 eq("no backup on a fresh install (no file)", backupFileName(-1), null);
 
 /* -------------------------------------------------------------------------- */
-section("v1 → v3 in one open");
+section("v1 → v4 in one open");
 /* -------------------------------------------------------------------------- */
 {
   const dir = `${root}/case-v1`;
@@ -106,7 +109,7 @@ section("v1 → v3 in one open");
   eq("backup made before the upgrade", backup, "musicall.backup-v1.realm");
 
   const db = openCurrent(path);
-  eq("schema version is now 3", db.schemaVersion, 3);
+  eq("schema version is now 4", db.schemaVersion, 4);
   // LyricVersion.isPrimary is fixed up on purpose by the v2 step (checked below).
   sameData(db, before, { LyricVersion: ["isPrimary"] });
   eq("audio duration kept", (db.objectForPrimaryKey("MediaAsset", "aud1") as any).durationSec, 12.5);
@@ -130,12 +133,12 @@ section("v1 → v3 in one open");
 
   eq("no second backup once current", backupLikeApp(dir), null);
   const again = openCurrent(path);
-  eq("reopening v3 changes nothing", again.objects("Song").length, 4);
+  eq("reopening v4 changes nothing", again.objects("Song").length, 4);
   again.close();
 }
 
 /* -------------------------------------------------------------------------- */
-section("v2 → v3");
+section("v2 → v4");
 /* -------------------------------------------------------------------------- */
 {
   const dir = `${root}/case-v2`;
@@ -175,7 +178,7 @@ section("v2 → v3");
   eq("backup file is a full copy", fs.statSync(`${dir}/${backup}`).size, fs.statSync(path).size);
 
   const db = openCurrent(path);
-  eq("schema version is now 3", db.schemaVersion, 3);
+  eq("schema version is now 4", db.schemaVersion, 4);
   sameData(db, before);
   eq("part chords kept in order", [...(db.objectForPrimaryKey("SongPart", "P1") as any).chords], ["G", "C", "D/F#", "Em7"]);
   eq("part progressions kept", (db.objectForPrimaryKey("SongPart", "P2") as any).progressions, progressions);
@@ -209,9 +212,77 @@ section("v2 → v3");
 
   eq("no second backup once current", backupLikeApp(dir), null);
   const again = openCurrent(path);
-  eq("reopening v3 keeps the chosen shape", (again.objectForPrimaryKey("Song", "S1") as any).chordShapes, '{"Am":"x02210"}');
-  eq("reopening v3 changes nothing else", [again.objects("Song").length, again.objects("SongPart").length, again.objects("Tablature").length], [3, 3, 2]);
+  eq("reopening v4 keeps the chosen shape", (again.objectForPrimaryKey("Song", "S1") as any).chordShapes, '{"Am":"x02210"}');
+  eq("reopening v4 changes nothing else", [again.objects("Song").length, again.objects("SongPart").length, again.objects("Tablature").length], [3, 3, 2]);
   again.close();
+}
+
+/* -------------------------------------------------------------------------- */
+section("v3 → v4 (what is on the phone)");
+/* -------------------------------------------------------------------------- */
+{
+  const dir = `${root}/case-v3`;
+  fs.mkdirSync(dir, { recursive: true });
+  const path = `${dir}/${DB}`;
+  const v3 = new Realm({ path, schemaVersion: 3, schema: V3.schemas as any });
+  const BASE = "[Verso]\n[[Am]]Linha um [[C]]dois\n\n[Refrão]\n[[F]]lá vai";
+  v3.write(() => {
+    v3.create("UserProfile", { id: "me", name: "Athos", avatarUri: "file:///avatar.jpg", language: "en", previewSound: "acoustic", hiddenChords: ["C/G"], createdAt: d(1) });
+    v3.create("Song", { id: "S1", title: "Com partes", status: "finished", key: "Am", bpm: 92, isSingle: true, sheetCfg: '{"cols":2}', chordShapes: '{"Am":"x02210"}', coverMediaId: null, createdAt: d(1), updatedAt: d(9), deletedAt: null });
+    v3.create("Song", { id: "S2", title: "Sem partes", status: "draft", isSingle: false, createdAt: d(2), updatedAt: d(3), deletedAt: null });
+    v3.create("SongPart", { id: "P1", songId: "S1", name: "Base", color: "#c25e44", position: 0, capo: 2, tuningId: "dropD", chords: ["Am"], progressions: "[]", isSheet: true, createdAt: d(1) });
+    v3.create("SongPart", { id: "P2", songId: "S1", name: "Solo", color: "#8fb8de", position: 1, capo: 0, tuningId: "standard", chords: ["Em"], progressions: '[{"section":"Refrão","chords":["Em","D"]}]', isSheet: false, createdAt: d(1) });
+    v3.create("LyricVersion", { id: "L1", songId: "S1", label: "Principal", content: BASE, isPrimary: true, createdAt: d(1) });
+    v3.create("LyricVersion", { id: "L2", songId: "S1", label: "antiga", content: "outra", isPrimary: false, createdAt: d(2) });
+    v3.create("LyricAlternative", { id: "A1", songId: "S1", anchorText: "Linha um", start: 0, end: 8, label: "alt", text: "Outra", isFavorite: true, createdAt: d(3) });
+    v3.create("Tablature", { id: "T1", songId: "S1", label: "Riff", content: "e|-3-|", instrument: null, partId: "P2", writtenCapo: 0, data: null, createdAt: d(3) });
+    v3.create("MediaAsset", { id: "aud1", songId: "S1", collectionId: null, type: "audio", label: "demo", mime: "audio/m4a", sizeBytes: 4096, durationSec: 33.3, uri: "file:///s2.m4a", createdAt: d(2) });
+    v3.create("Collection", { id: "AL", type: "album", title: "Disco", description: null, status: "draft", coverMediaId: null, songIds: ["S2", "S1"], createdAt: d(1), updatedAt: d(6), deletedAt: null });
+    v3.create("CustomChord", { id: "K1", name: "Cadd9", frets: "-1,3,2,0,3,3", barreFret: null, barreFrom: null, createdAt: d(1) });
+  });
+  const before = dump(v3);
+  v3.close();
+  eq("backup made before the upgrade", backupLikeApp(dir), "musicall.backup-v3.realm");
+
+  const db = openCurrent(path);
+  eq("schema version is now 4", db.schemaVersion, 4);
+  sameData(db, before);
+  const part = (id: string) => db.objectForPrimaryKey("SongPart", id) as any;
+  const base = () => (db.objectForPrimaryKey("LyricVersion", "L1") as any).content as string;
+  eq("strum and part sheets start null", [...db.objects("Song").map((s: any) => s.strum), part("P1").sheet, part("P2").sheet], [null, null, null, null]);
+
+  // Parts' Sheets on a migrated database.
+  saveSheet(db, "S1", BASE.replace("dois", "três"));
+  eq("editing the lyrics doesn't start other parts", [base(), part("P2").sheet], [BASE.replace("dois", "três"), null]);
+  startPartSheet(db, "P2", "copy");
+  eq("copy: main part's chords, capo and tuning", [part("P2").sheet, part("P2").capo, part("P2").tuningId], [base(), 2, "dropD"]);
+  startPartSheet(db, "P1", "empty");
+  eq("the main part is never given a second sheet", part("P1").sheet, null);
+  const solo = part("P2").sheet.replace("[[F]]", "[[Dm]]");
+  saveSheet(db, "S1", solo, "P2");
+  eq("a chord changed in a part stays in that part", [part("P2").sheet, base()], [solo, BASE.replace("dois", "três")]);
+  const undo = saveSheet(db, "S1", solo.replace("lá vai", "lá vou"), "P2");
+  eq("a word changed in a part changes in the song, with its own chords", base(), BASE.replace("dois", "três").replace("lá vai", "lá vou"));
+  restoreSheets(db, "S1", undo);
+  eq("undo restores every part", [part("P2").sheet, base()], [solo, BASE.replace("dois", "três")]);
+  const p3 = (createPart(db, "S1", "Violão") as any).id;
+  startPartSheet(db, p3, "empty");
+  eq("empty: lyrics without chords", part(p3).sheet, "[Verso]\nLinha um três\n\n[Refrão]\nlá vai");
+  const undo2 = saveSheet(db, "S1", "[Refrão]\n[[F]]lá vai");
+  eq("a section deleted in the main part leaves all of them", [part("P2").sheet, part(p3).sheet], ["[Refrão]\n[[Dm]]lá vai", "[Refrão]\nlá vai"]);
+  restoreSheets(db, "S1", undo2);
+  eq("undo brings back its chords in every part", part("P2").sheet, solo);
+  setSongStrum(db, "S1", { all: "A.DU.UDU", chorus: "D......." });
+  eq("strum saved", (db.objectForPrimaryKey("Song", "S1") as any).strum, '{"all":"A.DU.UDU","chorus":"D......."}');
+  setSongStrum(db, "S1", { all: "D......." });
+  eq("one strum is stored as null", (db.objectForPrimaryKey("Song", "S1") as any).strum, null);
+  eq("old lyric version untouched", (db.objectForPrimaryKey("LyricVersion", "L2") as any).content, "outra");
+  eq("the other song untouched", (db.objectForPrimaryKey("Song", "S2") as any).title, "Sem partes");
+  db.close();
+
+  const bk = new Realm({ path: `${dir}/musicall.backup-v3.realm`, schemaVersion: 3, schema: V3.schemas as any, readOnly: true });
+  eq("v3 backup holds every object", JSON.stringify(dump(bk)), JSON.stringify(before));
+  bk.close();
 }
 
 console.log(`\n${checks} checks — ` + (fails ? `${fails} FAILED` : "ALL PASSED"));

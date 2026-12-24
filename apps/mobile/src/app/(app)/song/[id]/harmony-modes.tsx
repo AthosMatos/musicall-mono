@@ -189,7 +189,7 @@ export default function HarmonyModesScreen() {
     if (!sec || !changed) return;
     const label = `${h.name} (${modeText(idx, "plain")})`;
     const next = appendVariation(h.text, sec, label, pairs);
-    const undo = commitSheet(realm, id, h.text, next, h.sheetPart, pairs.map(([, to]) => to));
+    const undo = commitSheet(realm, id, next, h.sheetPart, pairs.map(([, to]) => to));
     show(t(`harmony.modes.variationSaved.${sectionGender(sec)}`, { label, name: sectionName(sec) }), () => undoSheet(realm, id, undo));
   }
 
@@ -197,7 +197,7 @@ export default function HarmonyModesScreen() {
     if (!sec || !changed) return;
     const next = replaceChords(h.sheet, h.sectionIdx, pairs);
     if (next === h.sheet) return;
-    const undo = commitSheet(realm, id, h.text, serializeSheet(next), h.sheetPart, pairs.map(([, to]) => to));
+    const undo = commitSheet(realm, id, serializeSheet(next), h.sheetPart, pairs.map(([, to]) => to));
     show(t("harmony.modes.applied", { name: h.name, chords: shown.join(" – ") }), () => undoSheet(realm, id, undo));
   }
 

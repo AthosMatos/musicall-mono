@@ -8,6 +8,8 @@
  */
 import type { CollectionStatus, CollectionType, MediaType, SongStatus } from "@monorepo/core";
 import type Realm from "realm";
+import { carryChordsText, lyricsOnly, sameLyrics } from "../music/part-sheets";
+import { serializeStrum, type StrumMap } from "../music/strum";
 import {
   ChordChart,
   Collection,
@@ -506,10 +508,85 @@ export function primaryVersion(realm: Realm, songId: string): LyricVersion | nul
   return versions.find((v) => v.isPrimary) ?? versions[0] ?? null;
 }
 
-/** Writes the sheet markup into the primary version, creating it if needed. */
-export function saveSheet(realm: Realm, songId: string, content: string): void {
-  const current = primaryVersion(realm, songId);
+/** Every part's Sheet at one moment, to undo an edit (see `restoreSheets`). */
+export interface SheetSnapshot {
+  base: string;
+  /** Part id → its own Sheet (null = none yet). */
+  parts: Record<string, string | null>;
+}
+
+export function sheetSnapshot(realm: Realm, songId: string): SheetSnapshot {
+  const parts: Record<string, string | null> = {};
+  for (const p of realm.objects(SongPart).filtered("songId == $0", songId)) parts[p.id] = p.sheet;
+  return { base: primaryVersion(realm, songId)?.content ?? "", parts };
+}
+
+/**
+ * Saves the Sheet of one part (`partId`; the main part, or the song's lyrics,
+ * when left out). Words, sections and notes are shared by all parts, so when
+ * they changed, the other parts' Sheets follow, each keeping its own chords.
+ * Returns how everything was before, for Undo.
+ */
+export function saveSheet(realm: Realm, songId: string, content: string, partId?: string | null): SheetSnapshot {
+  const before = sheetSnapshot(realm, songId);
+  const own = partId != null && before.parts[partId] != null ? partId : null;
+  const old = own ? (before.parts[own] as string) : before.base;
+  const lyricsChanged = !sameLyrics(old, content);
+  // Work everything out first: if it failed, nothing would be half saved.
+  const next: SheetSnapshot = { base: own ? (lyricsChanged ? carryChordsText(content, before.base) : before.base) : content, parts: {} };
+  for (const [id, sheet] of Object.entries(before.parts)) {
+    next.parts[id] = id === own ? content : sheet != null && lyricsChanged ? carryChordsText(content, sheet) : sheet;
+  }
+  writeSheets(realm, songId, before, next);
+  return before;
+}
+
+/** Puts every part's Sheet back as it was in the snapshot. */
+export function restoreSheets(realm: Realm, songId: string, snapshot: SheetSnapshot): void {
+  writeSheets(realm, songId, sheetSnapshot(realm, songId), snapshot);
+}
+
+/**
+ * Gives a part its own Sheet: the main part's chords to start from ("copy",
+ * with its capo and tuning when the part's were never set), or just the lyrics.
+ */
+export function startPartSheet(realm: Realm, partId: string, from: "copy" | "empty"): void {
+  const part = realm.objectForPrimaryKey(SongPart, partId);
+  if (!part || part.isSheet || part.sheet != null) return;
+  const base = primaryVersion(realm, part.songId)?.content ?? "";
+  const main = realm.objects(SongPart).filtered("songId == $0 AND isSheet == true", part.songId)[0];
+  const sheet = from === "copy" ? base : lyricsOnly(base);
   realm.write(() => {
+    part.sheet = sheet;
+    if (from === "copy" && main && part.capo === 0 && part.tuningId === "standard") {
+      part.capo = main.capo;
+      part.tuningId = main.tuningId;
+    }
+    touchSong(realm, part.songId);
+  });
+}
+
+/** Saves the song's strumming patterns (see music/strum.ts). */
+export function setSongStrum(realm: Realm, songId: string, map: StrumMap): void {
+  const song = realm.objectForPrimaryKey(Song, songId);
+  const next = serializeStrum(map);
+  if (!song || song.strum === next) return;
+  realm.write(() => {
+    song.strum = next;
+    song.updatedAt = new Date();
+  });
+}
+
+/** Writes the main Sheet into the primary version (creating it if needed) and the parts' own ones. */
+function writeSheets(realm: Realm, songId: string, before: SheetSnapshot, next: SheetSnapshot): void {
+  const current = primaryVersion(realm, songId);
+  const content = next.base;
+  realm.write(() => {
+    for (const [id, sheet] of Object.entries(next.parts)) {
+      if (!(id in before.parts) || before.parts[id] === sheet) continue;
+      const part = realm.objectForPrimaryKey(SongPart, id);
+      if (part) part.sheet = sheet;
+    }
     touchSong(realm, songId);
     if (current) {
       current.content = content;

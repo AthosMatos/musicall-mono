@@ -6,7 +6,7 @@
 import type { Realm } from "realm";
 
 /** Current schema version — bump it with every schema change (history in realm.ts). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Name of the pre-upgrade copy of a database at `fileVersion`, or null when
@@ -65,5 +65,11 @@ export function migrate(oldRealm: Realm, newRealm: Realm): void {
   if (oldRealm.schemaVersion < 3) {
     // v3 adds the optional Song.chordShapes. Existing songs keep it null:
     // every chord goes on showing its default shape until the user picks one.
+  }
+
+  if (oldRealm.schemaVersion < 4) {
+    // v4 adds the optional Song.strum and SongPart.sheet. Both stay null: songs
+    // keep one strum per chord, and parts have nothing in the Sheet until the
+    // user starts them.
   }
 }

@@ -11,6 +11,8 @@
  *   2  SongPart, LyricAlternative, CustomChord; Song.isSingle/sheetCfg;
  *      Tablature.partId/writtenCapo/data; UserProfile.previewSound/hiddenChords
  *   3  Song.chordShapes (the voicing chosen per chord, per song)
+ *   4  Song.strum (strumming patterns), SongPart.sheet (a part's own chords
+ *      over the shared lyrics)
  *
  * The version number itself lives in migrations.ts so the Node migration test
  * (scripts/migration-test) uses the same one.

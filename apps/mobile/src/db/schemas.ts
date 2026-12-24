@@ -72,6 +72,12 @@ export class Song extends Realm.Object<Song> {
    * Null or a missing chord = the library's default shape (v3).
    */
   chordShapes!: string | null;
+  /**
+   * Strumming patterns, as JSON `{ "all": "A.DU.UDU", "chorus": "…" }`: one for
+   * the song and optional ones per section type (see music/strum.ts). Null =
+   * each chord is strummed once (v4).
+   */
+  strum!: string | null;
   createdAt!: Date;
   updatedAt!: Date;
   /** Soft delete — the trash. Non-null rows are hidden from every list. */
@@ -94,6 +100,7 @@ export class Song extends Realm.Object<Song> {
       isSingle: { type: "bool", default: false },
       sheetCfg: "string?",
       chordShapes: "string?",
+      strum: "string?",
       createdAt: "date",
       updatedAt: "date",
       deletedAt: "date?",
@@ -120,6 +127,12 @@ export class SongPart extends Realm.Object<SongPart> {
   /** JSON `[{ section: string; chords: string[] }]` — only for non-sheet parts. */
   progressions!: string;
   isSheet!: boolean;
+  /**
+   * This part's own Sheet (same words as the song's, its own chords), kept in
+   * step by saveSheet(). Null = nothing in the Sheet yet; always null for the
+   * `isSheet` part, whose chords live in the song's primary lyric version (v4).
+   */
+  sheet!: string | null;
   createdAt!: Date;
 
   static schema: Realm.ObjectSchema = {
@@ -136,6 +149,7 @@ export class SongPart extends Realm.Object<SongPart> {
       chords: "string[]",
       progressions: { type: "string", default: "[]" },
       isSheet: { type: "bool", default: false },
+      sheet: "string?",
       createdAt: "date",
     },
   };
