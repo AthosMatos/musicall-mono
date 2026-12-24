@@ -39,7 +39,8 @@ import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { sectionName, sectionTypeName } from "@/i18n/labels";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { CollapseContext } from "@/features/song/collapse";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -55,7 +56,8 @@ import { getTuning } from "@/music/notes";
 import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, setLineEndChord } from "@/music/sheet-edits";
 import { ChordLineBuilder } from "./chord-line-builder";
 import { scheduleOnRN } from "react-native-worklets";
-import { CHORD_COLOR, cycleOf, SECTION_COLOR } from "./sheet-theme";
+import { CHORD_COLOR, cycleOf, SECTION_COLOR, sectionTagStyle } from "./sheet-theme";
+import { SectionFrame } from "./section-frame";
 
 type Menu =
   | { kind: "word"; ref: WordRef }
@@ -126,8 +128,13 @@ export function SheetView({
   // The tools header slides away as the sheet scrolls down, by the same amount,
   // and comes back on any scroll up (always fully shown at the top).
   const headerH = useSharedValue(0);
-  const headerShift = useSharedValue(0);
-  const [headerHeight, setHeaderHeight] = useState(0);
+  // The song header above (tuning, tabs) and these tools slide away together: one shift.
+  const collapse = useContext(CollapseContext);
+  const ownShift = useSharedValue(0);
+  const headerShift = collapse?.shift ?? ownShift;
+  const songTop = collapse?.top ?? 0;
+  const [toolsHeight, setHeaderHeight] = useState(0);
+  const headerHeight = songTop + toolsHeight;
   const headerStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -headerShift.value }] }));
   const wordBoxes = useRef<Record<string, { x: number; y: number; w: number; h: number }[]>>({});
 
@@ -293,7 +300,7 @@ export function SheetView({
       const y = e.contentOffset.y;
       const dy = y - scrollY.value;
       scrollY.value = y;
-      headerShift.value = y <= 0 ? 0 : Math.min(headerH.value, Math.max(0, headerShift.value + dy));
+      headerShift.value = y <= 0 ? 0 : Math.min(songTop + headerH.value, Math.max(0, headerShift.value + dy));
     },
     onBeginDrag: () => {
       scheduleOnRN(onDragStart);
@@ -313,6 +320,12 @@ export function SheetView({
   }
 
   const lyricSize = 17 * scale;
+  // A block with no [tag] right after one of the same type is the same section's next stanza:
+  // drawn in the same card, with the gap between them still tappable.
+  const continues = (si: number) => {
+    const s = sheet.sections[si];
+    return si > 0 && !!s && s.headerless && s.label === null && sheet.sections[si - 1].type === s.type;
+  };
 
   return (
     <View style={{ flex: 1, overflow: "hidden" }}>
@@ -321,7 +334,7 @@ export function SheetView({
           headerH.value = e.nativeEvent.layout.height;
           setHeaderHeight(e.nativeEvent.layout.height);
         }}
-        style={[{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: colors.bg }, headerStyle]}
+        style={[{ position: "absolute", top: songTop, left: 0, right: 0, zIndex: 5, backgroundColor: colors.bg }, headerStyle]}
       >
       {/* toolbar */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8 }}>
@@ -384,6 +397,7 @@ export function SheetView({
           <SectionGap
             open={gapAt === si}
             hint={si === 0}
+            frame={continues(si) ? section.type : null}
             onOpen={() => (closePopups(), setGapAt(si))}
             onClose={() => setGapAt(null)}
             onPick={(type) => (setGapAt(null), setNewSecText(""), setNewSec({ at: si, type }))}
@@ -400,6 +414,8 @@ export function SheetView({
               altOpen={altOpen}
               wordBoxes={wordBoxes}
               lineY={lineY}
+              continues={continues(si)}
+              continued={continues(si + 1)}
               playing={
                 now && nowRef && nowRef.section === si
                   ? { ref: nowRef, chord: nowStep?.chord ?? null, remaining: remainingInStep(now.playing, now.index), key: `${now.playing.id}:${now.playing.startedAt}:${now.index}` }
@@ -718,6 +734,8 @@ function SectionCard({
   onPlaySection,
   onEndChord,
   onRemoveLine,
+  continues,
+  continued,
 }: {
   section: Section;
   index: number;
@@ -744,6 +762,10 @@ function SectionCard({
   onEndChord: (ref: LineRef) => void;
   /** Long-press on a line of chords only: remove it. */
   onRemoveLine: (ref: LineRef) => void;
+  /** This block is the next stanza of the section above (drawn as one card with it). */
+  continues: boolean;
+  /** The block below is the next stanza of this one. */
+  continued: boolean;
 }) {
   const { t } = useTranslation();
   const color = SECTION_COLOR[section.type];
@@ -760,25 +782,20 @@ function SectionCard({
   return (
     <View
       style={{
-        paddingTop: 12,
-        paddingBottom: 6,
+        paddingTop: continues ? 2 : 12,
+        paddingBottom: continued ? 0 : 6,
         paddingLeft: 16,
         paddingRight: 12,
-        borderRadius: 12,
-        backgroundColor: chorus ? "rgba(207,155,63,0.09)" : "rgba(255,255,255,0.025)",
-        borderWidth: 1,
-        borderColor: playing ? colors.accent : chorus ? "#4a3b22" : colors.borderStrong,
-        boxShadow: playing ? [{ offsetX: 0, offsetY: 0, blurRadius: 18, spreadDistance: 0, color: "rgba(242,88,49,0.18)", inset: true }] : undefined,
       }}
     >
-      <View style={{ position: "absolute", left: 0, top: 10, bottom: 10, width: chorus ? 5 : 4, borderRadius: 3, backgroundColor: color }} />
-      {(label || unnamed || section.notes.length > 0 || section.repeat > 1 || prog.length > 0) && (
+      <SectionFrame type={section.type} top={!continues} bottom={!continued} color={playing ? colors.accent : undefined} />
+      {!continues && (label || unnamed || section.notes.length > 0 || section.repeat > 1 || prog.length > 0) && (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6, zIndex: sectionMenuOpen ? 20 : 0 }}>
           {label && (
             <Pressable
               onPress={() => onMenu(sectionMenuOpen ? null : { kind: "section", section: index })}
               onLongPress={() => onMenu({ kind: "section", section: index })}
-              style={{ borderRadius: 5, paddingVertical: 3, paddingHorizontal: 7, backgroundColor: chorus ? color : "transparent", borderWidth: sectionMenuOpen ? 1.5 : 0, borderColor: CHORD_COLOR }}
+              style={[{ borderRadius: 5, paddingVertical: 3, paddingHorizontal: 7 }, sectionTagStyle(section.type), sectionMenuOpen && { borderWidth: 1.5, borderStyle: "solid", borderColor: CHORD_COLOR, paddingHorizontal: 7 }]}
             >
               <Text style={{ fontFamily: fonts.uiBold, fontSize: 11, letterSpacing: 1, color: chorus ? colors.onAccent : color }}>{label.toUpperCase()}</Text>
             </Pressable>
@@ -814,7 +831,7 @@ function SectionCard({
           {sectionMenuOpen && <View style={{ position: "absolute", left: -8, top: 30, right: -4 }}>{renderMenu()}</View>}
         </View>
       )}
-      {chordsOn && prog.length > 0 && (
+      {chordsOn && prog.length > 0 && !continues && (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
           {prog.map((c, i) => (
             <Text key={`${c}${i}`} style={[chipStyle, i === playingChip && chipPlaying]}>{c}</Text>
@@ -833,7 +850,8 @@ function SectionCard({
         </View>
       )}
       {section.lines.map((line, li) => {
-        if (line.kind === "blank") return <View key={li} style={{ height: 8 }} />;
+        // The blank that ends a stanza is already the gap to the next one in the same card.
+        if (line.kind === "blank") return continued && li === section.lines.length - 1 ? null : <View key={li} style={{ height: 8 }} />;
         if (line.kind === "progression") {
           return (
             <Pressable
@@ -963,7 +981,7 @@ function SectionCard({
         accessibilityRole="button"
         accessibilityLabel={t("sheet.add.title")}
         style={{
-          minHeight: empty ? 44 : 26,
+          minHeight: empty ? 44 : continued ? 14 : 26,
           marginTop: 2,
           marginBottom: 4,
           borderRadius: 8,
@@ -1214,7 +1232,22 @@ function needleSpan(
  * The space before, between and after sections: tap it to add a section there.
  * Open, it shows the section types to choose from.
  */
-function SectionGap({ open, hint, onOpen, onClose, onPick }: { open: boolean; hint: boolean; onOpen: () => void; onClose: () => void; onPick: (type: SectionType) => void }) {
+function SectionGap({
+  open,
+  hint,
+  frame,
+  onOpen,
+  onClose,
+  onPick,
+}: {
+  open: boolean;
+  hint: boolean;
+  /** Inside a section's card (between two of its stanzas): keep drawing its frame. */
+  frame?: SectionType | null;
+  onOpen: () => void;
+  onClose: () => void;
+  onPick: (type: SectionType) => void;
+}) {
   const { t } = useTranslation();
   if (open) {
     return (
@@ -1240,8 +1273,9 @@ function SectionGap({ open, hint, onOpen, onClose, onPick }: { open: boolean; hi
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={t("sheet.gap.here")}
-      style={{ height: 24, flexDirection: "row", alignItems: "center", gap: 8 }}
+      style={{ height: frame ? 18 : 24, flexDirection: "row", alignItems: "center", gap: 8 }}
     >
+      {frame && <SectionFrame type={frame} top={false} bottom={false} />}
       {hint && (
         <>
           <View style={{ flex: 1, borderTopWidth: 1, borderStyle: "dashed", borderColor: colors.borderDashed }} />

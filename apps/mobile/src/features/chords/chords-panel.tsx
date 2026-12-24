@@ -14,6 +14,8 @@ import { remainingInStep, usePlayingStep } from "@/features/playback/hooks";
 import { Needle } from "@/features/playback/needle";
 import { progSteps, sheetSteps, type SheetStepRef, type Voicing } from "@/features/playback/sequence";
 import { TransportBar } from "@/features/playback/transport-bar";
+import { useCollapse } from "@/features/song/collapse";
+import Animated from "react-native-reanimated";
 import { currentPlaybackId, type PlayStep, playSequence, stopPlayback, usePlayback } from "@/media/playback";
 import { useSongShapes } from "@/hooks/useSongShapes";
 import { useSongParts } from "@/hooks/useSongParts";
@@ -56,6 +58,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
   const profile = useProfile();
   const { playing: anyPlaying, settings: playSettings } = usePlayback();
   const now = usePlayingStep("cifra:*");
+  const collapse = useCollapse();
 
   // Leaving the Cifra stops what it started.
   useEffect(
@@ -147,6 +150,9 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
 
   return (
     <View style={{ flex: 1 }}>
+      <Animated.ScrollView onScroll={collapse.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: collapse.paddingTop, paddingBottom: 110, gap: 20 }}>
+        {/* part, capo and tuning scroll with the page (the song header above slides away) */}
+        <View style={{ marginHorizontal: -16, marginBottom: -20 }}>
       <View style={{ paddingTop: 10 }}>
         <PartBar songId={songId} parts={parts} selectedId={part.id} onSelect={select} />
       </View>
@@ -165,7 +171,8 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
         </View>
       )}
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 110, gap: 20 }}>
+        </View>
+
         {/* chord set */}
         <View>
           <View style={{ flexDirection: "row", alignItems: "center", paddingBottom: 10 }}>
@@ -312,7 +319,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
             </Pressable>
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <TransportBar idPrefix="cifra:" idleLabel={t("playback.playAll")} songBpm={songBpm} onPlay={playAll} bottom={14} />
 
