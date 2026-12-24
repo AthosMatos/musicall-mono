@@ -79,7 +79,7 @@ export default function HarmonyMutateScreen() {
       show(t("harmony.mutate.notFound", { chord: selected, section: inSection(sec) }));
       return;
     }
-    const undo = commitSheet(realm, id, h.text, serializeSheet(next), h.sheetPart, [s.chord]);
+    const undo = commitSheet(realm, id, serializeSheet(next), h.sheetPart, [s.chord]);
     show(t("harmony.mutate.applied", { from: selected, to: s.chord, section: inSection(sec) }), () => undoSheet(realm, id, undo));
   }
 

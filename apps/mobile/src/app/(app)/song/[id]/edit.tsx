@@ -3,6 +3,8 @@ import {
   createLyricVersion,
   LyricVersion,
   Song,
+  saveSheet,
+  SongPart,
   updateLyricVersion,
   updateSong,
   useObject,
@@ -23,7 +25,11 @@ export default function EditLyricsScreen() {
     id = "",
     version,
     new: newParam,
-  } = useLocalSearchParams<{ id: string; version?: string; new?: string }>();
+    part: partParam,
+  } = useLocalSearchParams<{ id: string; version?: string; new?: string; part?: string }>();
+  // A part with its own Sheet: its chords are edited, over the shared lyrics.
+  const part = useObject(SongPart, partParam ?? "");
+  const ownSheet = part && part.songId === id && !part.isSheet && part.sheet != null ? part : null;
 
   const song = useObject(Song, id);
   const versions = useQuery(
@@ -55,7 +61,9 @@ export default function EditLyricsScreen() {
       versionCount={versions.length}
       editingId={editing?.id}
       initialLabel={editing?.label}
-      initialContent={editing?.content}
+      initialContent={ownSheet ? (ownSheet.sheet ?? undefined) : editing?.content}
+      partId={ownSheet?.id ?? null}
+      isPrimary={!editing || editing.isPrimary}
     />
   );
 }
@@ -67,6 +75,8 @@ function Editor({
   editingId,
   initialLabel,
   initialContent,
+  partId,
+  isPrimary,
 }: {
   songId: string;
   songTitle: string;
@@ -74,6 +84,10 @@ function Editor({
   editingId: string | undefined;
   initialLabel: string | undefined;
   initialContent: string | undefined;
+  /** The part whose own Sheet is being edited. */
+  partId: string | null;
+  /** The document is the one the app shows (the song's lyrics), so all parts follow it. */
+  isPrimary: boolean;
 }) {
   const { t } = useTranslation();
   const realm = useRealm();
@@ -146,7 +160,9 @@ function Editor({
         updateSong(realm, songId, { title: finalTitle });
       }
       if (hasLyrics) {
-        if (editingId) {
+        if (partId || (editingId && isPrimary)) {
+          saveSheet(realm, songId, text, partId);
+        } else if (editingId) {
           updateLyricVersion(realm, editingId, { label: finalLabel, content: text });
         } else {
           createLyricVersion(realm, songId, { label: finalLabel, content: text, isPrimary: true });

@@ -6,11 +6,11 @@ import { formatTime, MetaChip, PlayButton, StatusPill, Waveform } from "@/compon
 import { deleteMediaAsset, MediaAsset, Song, trashSong, useObject, useQuery, useRealm } from "@/db";
 import { ChordsPanel } from "@/features/chords/chords-panel";
 import { LyricsView } from "@/features/lyrics/lyrics-view";
-import { PaperView } from "@/features/sheet/paper-view";
+import { PaperModal } from "@/features/sheet/paper-modal";
 import { SheetView } from "@/features/sheet/sheet-view";
 import { TabsPanel } from "@/features/tabs/tabs-panel";
 import { useAudioPlayback } from "@/hooks/useAudioPlayback";
-import { useSheetText, useSongParts } from "@/hooks/useSongParts";
+import { usePartSheet, useSheetText } from "@/hooks/useSongParts";
 import { formatDuration, songStatusLabel, waveformSamples } from "@/lib/model";
 import { useAudioImport } from "@/media/audio";
 import { deleteFile } from "@/media/files";
@@ -116,7 +116,7 @@ export default function SongDetailScreen() {
   useEffect(() => {
     headShift.value = 0;
   }, [activeTab, headShift]);
-  const [paper, setPaper] = useState(false);
+  const [paperOpen, setPaperOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [albumOpen, setAlbumOpen] = useState(false);
   // The recording loaded in the bottom player (the first one until another is tapped).
@@ -127,7 +127,7 @@ export default function SongDetailScreen() {
 
   const song = useObject(Song, id);
   const { text } = useSheetText(id);
-  const { sheetPart } = useSongParts(id);
+  const { text: sheetText, part, started, parts, selected, select } = usePartSheet(id);
   const media = useQuery({ type: MediaAsset, query: (c) => c.filtered("songId == $0 SORT(createdAt ASC)", id) }, [id]);
   const audioImport = useAudioImport(id);
   const imageImport = useImageImport({ songId: id });
@@ -146,8 +146,8 @@ export default function SongDetailScreen() {
   const images = media.filter((m) => m.type === "image");
   const tabs: Tab[] = song.isSingle ? ["lyrics", "sheet", "chords", "tab", "audio", "images"] : ["lyrics", "sheet", "chords", "tab", "audio"];
   const tab = tabs.includes(activeTab) ? activeTab : "sheet";
-  const tuning = TUNINGS.find((x) => x.id === (sheetPart?.tuningId ?? "standard"));
-  const capo = sheetPart?.capo ?? 0;
+  const tuning = TUNINGS.find((x) => x.id === (part?.tuningId ?? "standard"));
+  const capo = part?.capo ?? 0;
   const tuningName = t(`chordTools.tuning.${tuning?.id ?? "standard"}`);
 
   /** Tapping a recording plays it; tapping the one already loaded plays or pauses it. */
@@ -191,7 +191,8 @@ export default function SongDetailScreen() {
             data={[
               { label: t("sheet.song.menuEditSong"), icon: <Ionicons name="pencil" size={16} color={colors.ink3} />, onPress: () => setEditOpen(true) },
               { label: t("song.addToAlbum"), icon: <Ionicons name="albums-outline" size={16} color={colors.ink3} />, onPress: () => setAlbumOpen(true) },
-              { label: t("sheet.song.menuEditAsText"), icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push(`/song/${song.id}/edit`) },
+              { label: t("sheet.song.menuPaper"), icon: <Ionicons name="newspaper-outline" size={16} color={colors.ink3} />, onPress: () => setPaperOpen(true) },
+              { label: t("sheet.song.menuEditAsText"), icon: <Ionicons name="document-text-outline" size={16} color={colors.ink3} />, onPress: () => router.push({ pathname: "/song/[id]/edit", params: { id: song.id, part: part?.id ?? "" } }) },
               { label: t("song.menuDeleteSong"), icon: <Ionicons name="trash-outline" size={16} color={colors.highlight} />, textColor: colors.highlight, onPress: confirmDeleteSong },
             ]}
           >
@@ -208,18 +209,20 @@ export default function SongDetailScreen() {
       {tab === "lyrics" && <LyricsView songId={song.id} text={text} onWrite={() => router.push(`/song/${song.id}/edit`)} />}
 
       {tab === "sheet" && (
-        <View style={{ flex: 1 }}>
-          {paper ? (
-            <View style={{ flex: 1, paddingTop: headH }}>
-            <PaperView song={song} text={text} tuningLabel={[tuningName, capo ? t("sheet.song.capo", { n: capo }) : ""].filter(Boolean).join(" · ")} />
-            </View>
-          ) : (
-            <SheetView songId={song.id} text={text} sheetPart={sheetPart} bpm={song.bpm} onEditAsText={() => router.push(`/song/${song.id}/edit`)} />
-          )}
-        </View>
+        <SheetView
+          songId={song.id}
+          text={sheetText}
+          sheetPart={part}
+          ghost={started ? null : selected}
+          parts={parts}
+          selected={selected}
+          onSelectPart={select}
+          bpm={song.bpm}
+          onEditAsText={() => router.push({ pathname: "/song/[id]/edit", params: { id: song.id, part: part?.id ?? "" } })}
+        />
       )}
 
-      {tab === "chords" && <ChordsPanel songId={song.id} sheetText={text} />}
+      {tab === "chords" && <ChordsPanel songId={song.id} />}
       {tab === "tab" && <TabsPanel songId={song.id} />}
 
       {(tab === "audio" || tab === "images") && (
@@ -339,20 +342,6 @@ export default function SongDetailScreen() {
           );
         })}
       </ScrollView>
-        {tab === "sheet" && (
-          <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingTop: 8 }}>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong }}>
-              {[
-                { id: false, label: t("sheet.song.screen") },
-                { id: true, label: t("sheet.song.paper") },
-              ].map((o) => (
-                <Pressable key={String(o.id)} onPress={() => setPaper(o.id)} accessibilityRole="radio" accessibilityState={{ checked: paper === o.id }} style={{ height: 30, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", backgroundColor: paper === o.id ? colors.surfaceActive : "transparent" }}>
-                  <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 12, color: paper === o.id ? colors.ink : colors.meta }}>{o.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )}
       </Animated.View>
       </View>
 
@@ -360,6 +349,14 @@ export default function SongDetailScreen() {
         <BottomPlayer key={currentAudio.id} asset={currentAudio} autoPlayRef={autoPlayRef} toggleRef={togglePlayerRef} onPlayingChange={setAudioPlaying} />
       )}
 
+      <PaperModal
+        song={song}
+        text={sheetText}
+        partName={part && !part.isSheet ? part.name : null}
+        tuningLabel={[tuningName, capo ? t("sheet.song.capo", { n: capo }) : ""].filter(Boolean).join(" · ")}
+        visible={paperOpen}
+        onClose={() => setPaperOpen(false)}
+      />
       <AddToAlbumModal songId={song.id} visible={albumOpen} onClose={() => setAlbumOpen(false)} />
       <SongEditModal song={song} visible={editOpen} onClose={() => setEditOpen(false)} />
     </SafeAreaView>

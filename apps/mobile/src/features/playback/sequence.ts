@@ -6,7 +6,8 @@
  */
 import type { PlayStep } from "@/media/playback";
 import { parseChord } from "@/music/chords";
-import { isRepeatToken, isSingleNoteToken, type Section, type Sheet } from "@/music/markup";
+import { isRepeatToken, isSingleNoteToken, type Section, type SectionType, type Sheet } from "@/music/markup";
+import { STRUM_SLOTS } from "@/music/strum";
 import { isBar, type TabData } from "@/music/tab";
 
 /** Where a Sheet step is: a chord on a word, or a chip of a progression line / the section header. */
@@ -31,7 +32,18 @@ export function chordMidi(name: string, v: Voicing): number[] | undefined {
   return notes.length ? notes : undefined;
 }
 
-function sectionSteps(sec: Section, si: number, beats: number, v: Voicing): PlayStep[] {
+/** Gives the steps a strumming pattern that runs on from chord to chord. */
+function strummed(steps: PlayStep[], pattern: string): PlayStep[] {
+  let phase = 0;
+  for (const s of steps) {
+    s.strum = pattern;
+    s.phase = phase;
+    phase = (phase + s.beats * 2) % STRUM_SLOTS;
+  }
+  return steps;
+}
+
+function sectionSteps(sec: Section, si: number, beats: number, v: Voicing, strum: string | null): PlayStep[] {
   const out: PlayStep[] = [];
   let inline = false;
   sec.lines.forEach((line, li) => {
@@ -63,18 +75,20 @@ function sectionSteps(sec: Section, si: number, beats: number, v: Voicing): Play
         i++;
       }
   }
+  if (strum) strummed(out, strum);
   const reps = Math.max(1, sec.repeat || 1);
   return reps === 1 ? out : Array.from({ length: reps }, () => out).flat();
 }
 
-/** The Sheet in reading order (repeats expanded); `only` plays one section. */
-export function sheetSteps(sheet: Sheet, beats: number, v: Voicing, only?: number): PlayStep[] {
-  return sheet.sections.flatMap((sec, si) => (only === undefined || only === si ? sectionSteps(sec, si, beats, v) : []));
+/** The Sheet in reading order (repeats expanded); `only` plays one section. `strumFor` = the pattern of a section type. */
+export function sheetSteps(sheet: Sheet, beats: number, v: Voicing, only?: number, strumFor?: (type: SectionType) => string | null): PlayStep[] {
+  return sheet.sections.flatMap((sec, si) => (only === undefined || only === si ? sectionSteps(sec, si, beats, v, strumFor?.(sec.type) ?? null) : []));
 }
 
 /** A progression's chips, one step each; ref = the chip index. */
-export function progSteps(chords: string[], beats: number, v: Voicing): PlayStep[] {
-  return chords.flatMap((c, i) => (playable(c) ? [{ chord: c, midi: chordMidi(c, v), beats, ref: i }] : []));
+export function progSteps(chords: string[], beats: number, v: Voicing, strum: string | null = null): PlayStep[] {
+  const steps = chords.flatMap((c, i) => (playable(c) ? [{ chord: c, midi: chordMidi(c, v), beats, ref: i } as PlayStep] : []));
+  return strum ? strummed(steps, strum) : steps;
 }
 
 /** A tab's note columns, an eighth note each (bars take no time); ref = the event index. */

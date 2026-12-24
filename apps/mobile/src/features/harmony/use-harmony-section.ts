@@ -3,7 +3,7 @@
  * one section of the song's sheet, its chord progression and the key it is read in.
  */
 import { Song, type SongPart, useObject, useProfile } from "@/db";
-import { useSheetText, useSongParts } from "@/hooks/useSongParts";
+import { usePartSheet } from "@/hooks/useSongParts";
 import { sectionName } from "@/i18n/labels";
 import { stopPreview } from "@/media/preview-sound";
 import { parseChordLoose } from "@/music/chords";
@@ -98,8 +98,8 @@ export interface HarmonySection {
  */
 export function useHarmonySection(songId: string, sectionParam?: string, opts: { stableKey?: boolean } = {}): HarmonySection {
   const song = useObject(Song, songId);
-  const { text } = useSheetText(songId);
-  const { sheetPart } = useSongParts(songId);
+  // The selected part's Sheet (the main part's when it has none).
+  const { text, part: sheetPart } = usePartSheet(songId);
   const profile = useProfile();
 
   const sheet = useMemo(() => parseSheet(text), [text]);

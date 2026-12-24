@@ -2,13 +2,13 @@
  * Writes Harmonia changes back to the song: chord swaps inside one section, or a reharmonized copy of a
  * section appended as a variation. Every change returns what Undo needs.
  */
-import { addChordToPart, removeChordFromPart, saveSheet, type SongPart } from "@/db";
+import { addChordToPart, removeChordFromPart, restoreSheets, saveSheet, type SheetSnapshot, type SongPart } from "@/db";
 import { replaceChordInSection, type Section, serializeSheet, type Sheet } from "@/music/markup";
 import type Realm from "realm";
 
 export interface SheetUndo {
-  /** Sheet markup before the change. */
-  text: string;
+  /** Every part's Sheet before the change. */
+  sheets: SheetSnapshot;
   /** Chords this change added to the sheet part (removed again on Undo). */
   addedChords: string[];
   partId: string | null;
@@ -44,16 +44,15 @@ export function appendVariation(text: string, section: Section, label: string, p
   return head ? `${head}\n\n${block}` : block;
 }
 
-/** Saves new sheet markup and files `newChords` under the sheet part. Returns the Undo data. */
+/** Saves new sheet markup and files `newChords` under the part whose Sheet it is. Returns the Undo data. */
 export function commitSheet(
   realm: Realm,
   songId: string,
-  before: string,
   next: string,
   sheetPart: SongPart | null,
   newChords: string[],
 ): SheetUndo {
-  saveSheet(realm, songId, next);
+  const sheets = saveSheet(realm, songId, next, sheetPart?.id);
   const addedChords: string[] = [];
   if (sheetPart) {
     for (const chord of newChords) {
@@ -62,11 +61,11 @@ export function commitSheet(
       addedChords.push(chord);
     }
   }
-  return { text: before, addedChords, partId: sheetPart?.id ?? null };
+  return { sheets, addedChords, partId: sheetPart?.id ?? null };
 }
 
 /** Restores the sheet as it was and drops the chords the change had added to the part. */
 export function undoSheet(realm: Realm, songId: string, undo: SheetUndo): void {
-  saveSheet(realm, songId, undo.text);
+  restoreSheets(realm, songId, undo.sheets);
   if (undo.partId) for (const chord of undo.addedChords) removeChordFromPart(realm, undo.partId, chord);
 }

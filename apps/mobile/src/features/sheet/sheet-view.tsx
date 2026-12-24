@@ -11,7 +11,7 @@ import { ChordMini } from "@/components/music/chord-mini";
 import { ChordPicker } from "@/components/music/chord-picker";
 import { AlternativeModal, type AltAnchor, AlternativesPopover } from "@/components/song/alternatives";
 import AppModal from "@/components/ui/modal";
-import { addChordToPart, LyricAlternative, saveSheet, SongPart, useProfile, useQuery, useRealm } from "@/db";
+import { addChordToPart, LyricAlternative, restoreSheets, saveSheet, type SheetSnapshot, SongPart, startPartSheet, useProfile, useQuery, useRealm } from "@/db";
 import { useSongShapes } from "@/hooks/useSongShapes";
 import {
   addNote,
@@ -49,6 +49,10 @@ import { popIn } from "@/theme/motion";
 import { harmonyHref } from "@/features/harmony/use-harmony-section";
 import { remainingInStep, usePlayingStep } from "@/features/playback/hooks";
 import { sheetSteps, type SheetStepRef } from "@/features/playback/sequence";
+import { StrumMarks } from "@/features/playback/strum-marks";
+import { StrumSheet, useSongStrum } from "@/features/playback/strum-sheet";
+import { patternFor, type StrumMap, type StrumScope } from "@/music/strum";
+import { PartBar } from "@/components/music/part-bar";
 import { Needle } from "@/features/playback/needle";
 import { TransportBar } from "@/features/playback/transport-bar";
 import { currentPlaybackId, playSequence, stopPlayback, usePlayback } from "@/media/playback";
@@ -86,13 +90,23 @@ export function SheetView({
   songId,
   text,
   sheetPart,
+  ghost,
+  parts,
+  selected,
+  onSelectPart,
   bpm,
   bottomInset = 0,
   onEditAsText,
 }: {
   songId: string;
   text: string;
+  /** The part whose Sheet `text` is. */
   sheetPart: SongPart | null;
+  /** The selected part when it has nothing in the Sheet yet; `text` is then the main part's, as a guide. */
+  ghost: SongPart | null;
+  parts: SongPart[];
+  selected: SongPart | null;
+  onSelectPart: (id: string) => void;
   bpm: number | null;
   bottomInset?: number;
   onEditAsText: () => void;
@@ -124,7 +138,7 @@ export function SheetView({
   const [noteFor, setNoteFor] = useState<WordRef | null>(null);
   const [noteText, setNoteText] = useState("");
   const [newSectionAt, setNewSectionAt] = useState<WordRef | null>(null);
-  const [toast, setToast] = useState<{ text: string; undo: string | null } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo: SheetSnapshot | null } | null>(null);
   const scrollRef = useRef<Animated.ScrollView>(null);
   const sectionY = useRef<Record<number, number>>({});
   const scrollY = useSharedValue(0);
@@ -189,8 +203,11 @@ export function SheetView({
   const lineY = useRef<Record<string, number>>({});
   const viewportH = useRef(0);
 
-  function playSheet(only?: number) {
-    const steps = sheetSteps(sheet, playSettings.beatsPerChord, { shapeFor, tuningMidi: tuning.midi, capo }, only);
+  const strum = useSongStrum(songId);
+  const [strumScope, setStrumScope] = useState<StrumScope | null>(null);
+
+  function playSheet(only?: number, map: StrumMap = strum) {
+    const steps = sheetSteps(sheet, playSettings.beatsPerChord, { shapeFor, tuningMidi: tuning.midi, capo }, only, (type) => patternFor(map, type));
     if (!steps.length) {
       setToast({ text: t("playback.noChords"), undo: null });
       return;
@@ -202,6 +219,20 @@ export function SheetView({
       bpm: songBpm,
       instrument: profile?.previewSound ?? "acoustic",
     });
+  }
+
+  // Section types with chords, in song order: each can have its own strum.
+  const strumTypes = useMemo(() => [...new Set(sheet.sections.filter((s) => chordsInOrder(s).length > 0).map((s) => s.type))], [sheet]);
+  /** Plays the whole song, or the first section of a type, with `map`'s patterns. */
+  function listenStrum(scope: StrumScope, map: StrumMap) {
+    playSheet(scope === "all" ? undefined : sheet.sections.findIndex((s) => s.type === scope && chordsInOrder(s).length > 0), map);
+  }
+
+  function selectPart(id: string) {
+    if (currentPlaybackId()?.startsWith("sheet:")) stopPlayback();
+    closePopups();
+    setToast(null);
+    onSelectPart(id);
   }
 
   // Leaving the Sheet stops what it started.
@@ -220,14 +251,13 @@ export function SheetView({
     if (top === undefined) return;
     const y = top + (nowRef.line !== null ? (lineY.current[`${nowRef.section}-${nowRef.line}`] ?? 0) : 0);
     const visTop = scrollY.value + headerHeight;
-    const visBottom = scrollY.value + viewportH.current - 170;
+    const visBottom = scrollY.value + viewportH.current - 230;
     if (y < visTop || y > visBottom) scrollRef.current?.scrollTo({ y: Math.max(0, y - headerHeight - 60), animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followKey]);
 
   function commit(next: Sheet, message: string) {
-    const before = text;
-    saveSheet(realm, songId, serializeSheet(next));
+    const before = saveSheet(realm, songId, serializeSheet(next), sheetPart?.id);
     setMenu(null);
     setToast({ text: message, undo: before });
   }
@@ -244,7 +274,7 @@ export function SheetView({
   }
 
   function undo() {
-    if (toast?.undo != null) saveSheet(realm, songId, toast.undo);
+    if (toast?.undo != null) restoreSheets(realm, songId, toast.undo);
     setToast(null);
   }
 
@@ -364,6 +394,9 @@ export function SheetView({
         }}
         style={[{ position: "absolute", top: songTop, left: 0, right: 0, zIndex: 5, backgroundColor: colors.bg }, headerStyle]}
       >
+      <View style={{ paddingTop: 10 }}>
+        <PartBar songId={songId} parts={parts} selectedId={selected?.id ?? null} onSelect={selectPart} />
+      </View>
       {/* toolbar */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8 }}>
         <SongMap
@@ -380,7 +413,7 @@ export function SheetView({
         <ToolButton label="A+" onPress={() => setScale((s) => Math.min(1.8, +(s + 0.1).toFixed(2)))} />
       </View>
 
-      {chordsOn && sheetChords.length > 0 && (
+      {chordsOn && !ghost && sheetChords.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
           {sheetChords.map((name) => {
             const shape = shapeFor(name);
@@ -405,7 +438,7 @@ export function SheetView({
         onScroll={onScroll}
         scrollEventThrottle={16}
         onLayout={(e) => (viewportH.current = e.nativeEvent.layout.height)}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: headerHeight + 4, paddingBottom: 110 + bottomInset }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: headerHeight + 4, paddingBottom: (Object.keys(strum).length ? 170 : 110) + bottomInset }}
         keyboardShouldPersistTaps="handled"
       >
         {/* Tapping anywhere outside an open menu, popover or selection closes it.
@@ -417,13 +450,31 @@ export function SheetView({
             style={{ position: "absolute", top: -2000, bottom: -2000, left: -16, right: -16, zIndex: 10 }}
           />
         )}
-        <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>
-          {t("sheet.view.hint")}
-        </Text>
+        {ghost ? (
+          <View style={{ marginBottom: 6, padding: 14, gap: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDashed, backgroundColor: colors.surfaceAlt }}>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 14, lineHeight: 20, color: colors.ink2 }}>{t("sheet.part.emptyTitle", { name: ghost.name })}</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Pressable onPress={() => startPartSheet(realm, ghost.id, "copy")} accessibilityRole="button" style={{ flex: 1.3, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 13, textAlign: "center", color: colors.onAccent }}>{t("sheet.part.copy", { name: sheetPart?.name ?? "" })}</Text>
+              </Pressable>
+              <Pressable onPress={() => startPartSheet(realm, ghost.id, "empty")} accessibilityRole="button" style={{ flex: 1, minHeight: 44, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontFamily: fonts.ui, fontSize: 13, textAlign: "center", color: colors.ink3 }}>{t("sheet.part.empty")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.meta }}>
+            {t("sheet.view.hint")}
+          </Text>
+        )}
         {sheet.sections.map((section, si) => (
           // Adding or deleting a section starts the rows afresh, so none inherits a slid-away one.
           <Fragment key={`${sheet.sections.length}-${si}`}>
+          {ghost && !continues(si) ? (
+            <View style={{ height: 14 }} />
+          ) : (
           <SectionGap
+            disabled={!!ghost}
             open={gapAt === si}
             hint={si === 0}
             frame={continues(si) ? section.type : null}
@@ -431,7 +482,9 @@ export function SheetView({
             onClose={() => setGapAt(null)}
             onPick={(type) => (setGapAt(null), setNewSecText(""), setNewSec({ at: si, type }))}
           />
-          <View onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)} style={{ zIndex: popupSection === si ? 30 : 0 }}>
+          )}
+          {/* Until the part is started, the main part's Sheet is only a faded guide. */}
+          <View pointerEvents={ghost ? "none" : "auto"} onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)} style={{ zIndex: popupSection === si ? 30 : 0 }}>
             <SwipeToDelete
               open={swiped === si}
               enabled={!selection && (!popupOpen || swiped === si)}
@@ -442,6 +495,9 @@ export function SheetView({
             <SectionCard
               section={section}
               index={si}
+              ghost={!!ghost}
+              strum={ghost ? null : patternFor(strum, section.type)}
+              onStrum={() => (closePopups(), setStrumScope(section.type))}
               chordsOn={chordsOn}
               lyricSize={lyricSize}
               menu={menu}
@@ -517,16 +573,20 @@ export function SheetView({
           </View>
           </Fragment>
         ))}
-        <SectionGap
-          open={gapAt === sheet.sections.length}
-          hint
-          onOpen={() => (closePopups(), setGapAt(sheet.sections.length))}
-          onClose={() => setGapAt(null)}
-          onPick={(type) => (setGapAt(null), setNewSecText(""), setNewSec({ at: sheet.sections.length, type }))}
-        />
-        <Pressable onPress={onEditAsText} style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
-          <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta }}>{t("sheet.view.editAsText")} ›</Text>
-        </Pressable>
+        {!ghost && (
+          <SectionGap
+            open={gapAt === sheet.sections.length}
+            hint
+            onOpen={() => (closePopups(), setGapAt(sheet.sections.length))}
+            onClose={() => setGapAt(null)}
+            onPick={(type) => (setGapAt(null), setNewSecText(""), setNewSec({ at: sheet.sections.length, type }))}
+          />
+        )}
+        {!ghost && (
+          <Pressable onPress={onEditAsText} style={{ alignSelf: "flex-start", paddingVertical: 8 }}>
+            <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta }}>{t("sheet.view.editAsText")} ›</Text>
+          </Pressable>
+        )}
       </Animated.ScrollView>
 
       {/* selection callout */}
@@ -552,9 +612,11 @@ export function SheetView({
       )}
 
       {/* transport: play the song / what is playing, tempo, loop */}
-      {!selection && (
+      {!selection && !ghost && (
         <>
           <TransportBar
+            strumOn={Object.keys(strum).length > 0}
+            onStrum={() => (closePopups(), setStrumScope("all"))}
             idPrefix="sheet:"
             idleLabel={t("playback.playAll")}
             songBpm={songBpm}
@@ -586,6 +648,8 @@ export function SheetView({
         onFindOnNeck={() => (setPicker(null), setEndPicker(null), router.push({ pathname: "/chord-finder", params: { songId } }))}
         onOpenLibrary={() => (setPicker(null), setEndPicker(null), router.push("/chords"))}
       />
+
+      <StrumSheet songId={songId} types={strumTypes} scope={strumScope} onScope={setStrumScope} onClose={() => setStrumScope(null)} idPrefix="sheet:" onListen={listenStrum} onStop={stopPlayback} />
 
       <AlternativeModal songId={songId} anchor={altModal?.anchor ?? null} editing={altModal?.editing ?? null} visible={altModal !== null} onClose={() => setAltModal(null)} />
 
@@ -745,6 +809,9 @@ function SongMap({ sheet, onJump }: { sheet: Sheet; onJump: (section: number) =>
 function SectionCard({
   section,
   index,
+  ghost,
+  strum,
+  onStrum,
   chordsOn,
   lyricSize,
   menu,
@@ -769,6 +836,11 @@ function SectionCard({
 }: {
   section: Section;
   index: number;
+  /** Shown as a guide only: chords faded. */
+  ghost: boolean;
+  /** The strumming pattern it plays with, if any. */
+  strum: string | null;
+  onStrum: () => void;
   chordsOn: boolean;
   lyricSize: number;
   menu: Menu;
@@ -843,7 +915,7 @@ function SectionCard({
           {section.repeat > 1 && (
             <Text style={{ fontFamily: fonts.monoSemiBold, fontSize: 11, color: colors.onAccent, backgroundColor: colors.ink3, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: "hidden" }}>×{section.repeat}</Text>
           )}
-          {prog.length > 0 && (
+          {prog.length > 0 && !ghost && (
             <Pressable
               onPress={onPlaySection}
               accessibilityRole="button"
@@ -854,6 +926,11 @@ function SectionCard({
               <Ionicons name={sectionPlaying ? "pause" : "play"} size={12} color={sectionPlaying ? colors.onAccent : colors.ink2} />
             </Pressable>
           )}
+          {strum && prog.length > 0 && (
+            <Pressable onPress={onStrum} accessibilityRole="button" accessibilityLabel={t("strum.chipA11y", { name: sectionName(section) })} hitSlop={6} style={{ height: 28, paddingHorizontal: 7, borderRadius: 9, borderWidth: 1, borderColor: colors.borderDrag, justifyContent: "center" }}>
+              <StrumMarks pattern={strum} size={11} />
+            </Pressable>
+          )}
           {playing && <Text style={{ fontFamily: fonts.ui, fontSize: 11, color: colors.accentSoft }}>{t("playback.playingSection")}</Text>}
           {section.notes.length > 0 && (
             <Text style={{ fontFamily: fonts.ui, fontSize: 11, fontStyle: "italic", color: colors.ink3, borderWidth: 1, borderStyle: "dashed", borderColor: "#4a3b2e", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>✎ {joinNotes(section.notes)}</Text>
@@ -861,7 +938,7 @@ function SectionCard({
           {sectionMenuOpen && <View style={{ position: "absolute", left: -8, top: 30, right: -4 }}>{renderMenu()}</View>}
         </View>
       )}
-      {chordsOn && prog.length > 0 && !continues && (
+      {chordsOn && !ghost && prog.length > 0 && !continues && (
         <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
           {prog.map((c, i) => (
             <Text key={`${c}${i}`} style={[chipStyle, i === playingChip && chipPlaying]}>{c}</Text>
@@ -892,7 +969,7 @@ function SectionCard({
               style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginBottom: 6 }}
             >
               {line.prog.flat().map((tok, ti) => (
-                <Text key={ti} style={[chipStyle, playing?.ref.kind === "prog" && playing.ref.line === li && playing.ref.index === ti && chipPlaying]}>{tok}</Text>
+                <Text key={ti} style={[chipStyle, ghost && { opacity: 0.45 }, playing?.ref.kind === "prog" && playing.ref.line === li && playing.ref.index === ti && chipPlaying]}>{tok}</Text>
               ))}
             </Pressable>
           );
@@ -939,7 +1016,7 @@ function SectionCard({
                       >
                         <Text
                           style={[
-                            { fontFamily: fonts.monoSemiBold, fontSize: 12 * (lyricSize / 17), color: CHORD_COLOR },
+                            { fontFamily: fonts.monoSemiBold, fontSize: 12 * (lyricSize / 17), color: CHORD_COLOR, opacity: ghost ? 0.45 : 1 },
                             playRef?.word === wi && { color: colors.ink, textShadowColor: CHORD_COLOR, textShadowRadius: 8 },
                           ]}
                         >
@@ -1271,6 +1348,7 @@ function needleSpan(
  * Open, it shows the section types to choose from.
  */
 function SectionGap({
+  disabled,
   open,
   hint,
   frame,
@@ -1278,6 +1356,7 @@ function SectionGap({
   onClose,
   onPick,
 }: {
+  disabled?: boolean;
   open: boolean;
   hint: boolean;
   /** Inside a section's card (between two of its stanzas): keep drawing its frame. */
@@ -1309,6 +1388,7 @@ function SectionGap({
   return (
     <Pressable
       onPress={onOpen}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={t("sheet.gap.here")}
       style={{ height: frame ? 18 : 24, flexDirection: "row", alignItems: "center", gap: 8 }}

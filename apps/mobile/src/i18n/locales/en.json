@@ -298,20 +298,12 @@
     },
     "paper": {
       "empty": "Write the lyrics to see the sheet.",
-      "calculating": "calculating…",
-      "settings": "Settings",
-      "generating": "Generating…",
       "pdfError": "Couldn't create the PDF.",
       "fileFallback": "song",
       "a4": "A4",
       "letter": "Letter",
       "portrait": "Portrait",
       "landscape": "Landscape",
-      "portraitInfo": "portrait",
-      "landscapeInfo": "landscape",
-      "cols": "{{n}} col",
-      "sheets_one": "{{count}} page",
-      "sheets_other": "{{count}} pages",
       "settingsTitle": "Sheet settings",
       "paperLabel": "Paper",
       "orientation": "Orientation",
@@ -330,7 +322,14 @@
         "sheets_one": "needed {{count}} page",
         "sheets_other": "needed {{count}} pages",
         "smallFont": "font too small for the stage"
-      }
+      },
+      "close": "Close paper sheet",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "download": "Download PDF",
+      "share": "Share PDF",
+      "savedTo": "Saved to {{folder}}",
+      "fileWithPart": "{{title}} ({{part}})"
     },
     "songEdit": {
       "heading": "Edit song",
@@ -351,11 +350,10 @@
       "menuEditSong": "Edit song",
       "menuEditAsText": "Edit lyrics as text",
       "capo": "Capo {{n}}",
-      "screen": "Screen",
-      "paper": "Paper",
       "deleteAudio": "Delete this audio?",
       "image": "Image",
-      "useAsCover": "Use as cover"
+      "useAsCover": "Use as cover",
+      "menuPaper": "Paper sheet"
     },
     "editText": {
       "mode": "lyrics as text"
@@ -390,6 +388,11 @@
     "unnamed": {
       "chip": "UNNAMED · DEFINE",
       "a11y": "Define which section this is"
+    },
+    "part": {
+      "emptyTitle": "{{name}} has no chords in the Sheet yet.",
+      "copy": "Copy {{name}}'s chords",
+      "empty": "Start empty"
     }
   },
   "chordTools": {
@@ -1412,5 +1415,29 @@
     "discardMessage": "Your changes to the lyrics won't be saved.",
     "discard": "Discard",
     "keepEditing": "Keep editing"
+  },
+  "strum": {
+    "title": "Strum",
+    "listen": "Listen",
+    "backToOne": "Back to one strum",
+    "sameAsSong": "Same as the song",
+    "hint": "Tap a beat to change it: ↓ down, gold ↓ stronger, ↑ up, × muted, · keeps ringing. For songs in 4/4.",
+    "beatA11y": "Beat {{beat}}: {{stroke}}",
+    "chipA11y": "Strum of {{name}}",
+    "preset": {
+      "one": "One strum",
+      "straight": "Straight",
+      "pop": "Pop",
+      "ballad": "Ballad",
+      "rock": "Rock with mute",
+      "offbeat": "Off-beat"
+    },
+    "stroke": {
+      "D": "down",
+      "A": "strong down",
+      "U": "up",
+      "X": "muted",
+      "rest": "keeps ringing"
+    }
   }
 }

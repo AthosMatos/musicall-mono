@@ -18,9 +18,11 @@ import { useCollapse } from "@/features/song/collapse";
 import Animated from "react-native-reanimated";
 import { currentPlaybackId, type PlayStep, playSequence, stopPlayback, usePlayback } from "@/media/playback";
 import { useSongShapes } from "@/hooks/useSongShapes";
-import { useSongParts } from "@/hooks/useSongParts";
+import { usePartSheet } from "@/hooks/useSongParts";
+import { StrumSheet, useSongStrum } from "@/features/playback/strum-sheet";
+import { patternFor, type StrumMap, type StrumScope } from "@/music/strum";
 import { sectionName, sectionTypeName } from "@/i18n/labels";
-import { chordsInOrder, parseSheet, replaceChordInSection, serializeSheet } from "@/music/markup";
+import { chordsInOrder, parseSheet, replaceChordInSection, type SectionType, serializeSheet } from "@/music/markup";
 import { getTuning, TUNINGS } from "@/music/notes";
 import { deriveProgression } from "@/music/progression";
 import { colors, fonts } from "@/theme";
@@ -42,11 +44,13 @@ type PickTarget =
   | { kind: "stored-add"; index: number }
   | { kind: "stored-replace"; index: number; at: number };
 
-export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: string }) {
+export function ChordsPanel({ songId }: { songId: string }) {
   const { t } = useTranslation();
   const realm = useRealm();
   const { shapeFor } = useSongShapes(songId);
-  const { parts, selected, select } = useSongParts(songId);
+  const { text: sheetText, started, parts, selected, select } = usePartSheet(songId);
+  const strum = useSongStrum(songId);
+  const [strumScope, setStrumScope] = useState<StrumScope | null>(null);
   const sheet = useMemo(() => parseSheet(sheetText), [sheetText]);
   const [pick, setPick] = useState<PickTarget | null>(null);
   const [capoOpen, setCapoOpen] = useState(false);
@@ -69,7 +73,8 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
   );
 
   const part = selected;
-  const isSheet = !!part?.isSheet;
+  // Its chords come from the Sheet: the main part, or a part started there.
+  const isSheet = !!part && started;
 
   // Sheet progressions: one per section that has chords.
   const sheetProgs = useMemo(
@@ -92,7 +97,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
     const list: string[] = [];
     const add = (c: string) => c && !c.startsWith("*") && !list.includes(c) && list.push(c);
     if (isSheet) sheetProgs.forEach((p) => p.chords.forEach(add));
-    else stored.forEach((p) => p.chords.forEach(add));
+    stored.forEach((p) => p.chords.forEach(add));
     part?.chords.forEach(add);
     return list;
   }, [isSheet, sheetProgs, stored, part?.chords]);
@@ -103,16 +108,23 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
   const voicing: Voicing = { shapeFor, tuningMidi: tuning.midi, capo: part.capo };
   const play = (id: string, label: string, steps: PlayStep[]) =>
     steps.length ? void playSequence({ id, label, steps, bpm: songBpm, instrument: profile?.previewSound ?? "acoustic" }) : undefined;
-  const toggleRow = (key: string, name: string, chords: string[]) =>
-    anyPlaying?.id === `cifra:row:${key}` ? stopPlayback() : play(`cifra:row:${key}`, name, progSteps(chords, playSettings.beatsPerChord, voicing));
-  const playAll = () =>
+  const toggleRow = (key: string, name: string, chords: string[], type: SectionType = "other") =>
+    anyPlaying?.id === `cifra:row:${key}` ? stopPlayback() : play(`cifra:row:${key}`, name, progSteps(chords, playSettings.beatsPerChord, voicing, patternFor(strum, type)));
+  const strumTypes = isSheet ? [...new Set(sheetProgs.map((p) => p.type))] : [];
+  const playAll = (map: StrumMap = strum) =>
     isSheet
-      ? play("cifra:all", t("playback.wholeSong"), sheetSteps(sheet, playSettings.beatsPerChord, voicing))
+      ? play("cifra:all", t("playback.wholeSong"), sheetSteps(sheet, playSettings.beatsPerChord, voicing, undefined, (type) => patternFor(map, type)))
       : play(
           "cifra:all",
           t("playback.wholeSong"),
-          stored.flatMap((p, i) => progSteps(p.chords, playSettings.beatsPerChord, voicing).map((st) => ({ ...st, ref: { row: `p${i}`, chip: st.ref as number } }))),
+          stored.flatMap((p, i) => progSteps(p.chords, playSettings.beatsPerChord, voicing, patternFor(map, "other")).map((st) => ({ ...st, ref: { row: `p${i}`, chip: st.ref as number } }))),
         );
+  /** Plays the song, or the first section of a type, with `map`'s patterns. */
+  function listenStrum(scope: StrumScope, map: StrumMap) {
+    const row = scope === "all" ? undefined : sheetProgs.find((p) => p.type === scope);
+    if (!row) return playAll(map);
+    play(`cifra:row:s${row.index}`, row.name, progSteps(row.chords, playSettings.beatsPerChord, voicing, patternFor(map, row.type)));
+  }
   const nowStep = now ? now.playing.steps[now.index] : null;
   // Which row and chip are sounding (row key: s<section> for the Sheet's, p<i> for stored ones).
   const rowPlaying = (key: string, chords: string[]): { chip: number; key: string; remaining: number } | null => {
@@ -137,7 +149,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
     addChordToPart(realm, part.id, name);
     if (pick.kind === "sheet-replace") {
       const next = replaceChordInSection(sheet, pick.section, pick.from, name);
-      saveSheet(realm, songId, serializeSheet(next));
+      saveSheet(realm, songId, serializeSheet(next), part.id);
     } else if (pick.kind === "stored-add") {
       saveStored(stored.map((p, i) => (i === pick.index ? { ...p, chords: [...p.chords, name] } : p)));
     } else if (pick.kind === "stored-replace") {
@@ -150,7 +162,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView onScroll={collapse.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: collapse.paddingTop, paddingBottom: 110, gap: 20 }}>
+      <Animated.ScrollView onScroll={collapse.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: collapse.paddingTop, paddingBottom: Object.keys(strum).length ? 170 : 110, gap: 20 }}>
         {/* part, capo and tuning scroll with the page (the song header above slides away) */}
         <View style={{ marginHorizontal: -16, marginBottom: -20 }}>
       <View style={{ paddingTop: 10 }}>
@@ -235,13 +247,14 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
                     chords={p.chords}
                     playing={rowPlaying(`s${p.index}`, p.chords)}
                     rowPlaying={anyPlaying?.id === `cifra:row:s${p.index}`}
-                    onPlay={() => toggleRow(`s${p.index}`, p.name, p.chords)}
+                    onPlay={() => toggleRow(`s${p.index}`, p.name, p.chords, p.type)}
                     onChordPress={(c) => setPick({ kind: "sheet-replace", section: p.index, from: c })}
                     onAnalyze={() => router.push({ pathname: "/song/[id]/harmony", params: { id: songId, section: String(p.index) } })}
                   />
                 ))
               ))}
-            {!isSheet &&
+            {/* Progressions typed for the part stay, also once it has its own Sheet. */}
+            {!part.isSheet &&
               stored.map((p, i) => (
                 <ProgressionRow
                   key={i}
@@ -268,7 +281,7 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
                   }
                 />
               ))}
-            {!isSheet && (
+            {!part.isSheet && (
               <Pressable onPress={() => setNewProgOpen(true)} style={{ height: 40, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDrag, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.ink3 }}>{t("chordTools.panel.newProgButton")}</Text>
               </Pressable>
@@ -321,7 +334,8 @@ export function ChordsPanel({ songId, sheetText }: { songId: string; sheetText: 
         )}
       </Animated.ScrollView>
 
-      <TransportBar idPrefix="cifra:" idleLabel={t("playback.playAll")} songBpm={songBpm} onPlay={playAll} bottom={14} />
+      <TransportBar idPrefix="cifra:" idleLabel={t("playback.playAll")} songBpm={songBpm} onPlay={() => playAll()} bottom={14} strumOn={Object.keys(strum).length > 0} onStrum={() => setStrumScope("all")} />
+      <StrumSheet songId={songId} types={strumTypes} scope={strumScope} onScope={setStrumScope} onClose={() => setStrumScope(null)} idPrefix="cifra:" onListen={listenStrum} onStop={stopPlayback} />
 
       <ChordPicker
         shapeFor={shapeFor}

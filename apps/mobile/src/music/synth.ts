@@ -298,6 +298,101 @@ function resolveOptions(opts: RenderOptions): { inst: Instrument; sr: number; sp
 	return { inst, sr, spc };
 }
 
+/** One stroke of a strumming pattern over a chord. */
+export interface SynthStroke extends SynthChord {
+	start: number;
+	/** When the chord ends (s): its strings are damped there. */
+	end: number;
+	/** `whole` = a single slow strum of the chord, as without a pattern. */
+	stroke: 'down' | 'accent' | 'up' | 'mute' | 'whole';
+	/** Index of the chord: strokes of the same chord replay the same strings. */
+	chord: number;
+}
+
+const STROKE_GAIN: Record<SynthStroke['stroke'], number> = { whole: 1, accent: 1, down: 0.72, up: 0.5, mute: 0.6 };
+/** Time between strings (ms); a pattern strums faster than a single chord. */
+const STROKE_MS: Record<Instrument, { down: number; up: number }> = {
+	acoustic: { down: 11, up: 8 },
+	electric: { down: 11, up: 8 },
+	dist: { down: 0, up: 0 },
+	piano: { down: 4, up: 4 },
+	synth: { down: 0, up: 0 },
+};
+/** Strings an up stroke reaches, from the highest. */
+const UP_STRINGS = 4;
+const MUTE_SECONDS = 0.09;
+
+/**
+ * Renders strumming patterns. A string rings until the pattern plays it again or its chord ends.
+ * Each note is synthesized once (two takes, so repeats don't sound mechanical) and mixed at every
+ * stroke, which keeps a whole song quick to prepare.
+ */
+export function renderStrokes(strokes: SynthStroke[], opts: RenderOptions): Float32Array {
+	const { inst, sr } = resolveOptions(opts);
+	if (!strokes.length) return new Float32Array(0);
+	const v = VOICES[inst];
+	const noteLen = Math.round(v.seconds * sr);
+	const damp = Math.max(1, Math.round((v.damp || 0.06) * sr));
+	const lastEnd = Math.max(...strokes.map((s) => s.end));
+	const total = Math.round((opts.totalSeconds && opts.totalSeconds > 0 ? opts.totalSeconds : lastEnd + v.seconds * 0.6) * sr);
+	const out = new Float32Array(total);
+	const rnd = mulberry32(SEED);
+
+	const cache = new Map<string, Float32Array>();
+	/** A full-length note (a whole power chord for `dist`, which clips the strings together). */
+	const sound = (notes: number[], mute: boolean, take: number): Float32Array => {
+		const key = `${notes.join()}${mute ? 'x' : ''}:${take}`;
+		const hit = cache.get(key);
+		if (hit) return hit;
+		const len = mute ? Math.round(MUTE_SECONDS * sr) : noteLen;
+		const buf = new Float32Array(len);
+		const seed = (SEED + notes[0] * 104729 + take * 7919) >>> 0;
+		const m = notes[0];
+		if (inst === 'dist') distChordInto(buf, notes, 0, 0, len, Infinity, 0, sr, v.gain, seed);
+		else if (inst === 'piano') pianoInto(buf, 0, len, Infinity, len, m, sr, v.gain);
+		else if (inst === 'synth') {
+			if (!mute) synthInto(buf, 0, len, m, sr, v.gain, rnd);
+		} else pluckInto(buf, 0, len, Infinity, len, midiToFreq(m), sr, mute ? 0.47 : inst === 'acoustic' ? 0.4985 : 0.4994, v.gain, seed);
+		cache.set(key, buf);
+		return buf;
+	};
+
+	// Per string: when it is played, and what.
+	interface Hit { at: number; end: number; buf: Float32Array; gain: number }
+	const strings = new Map<string, Hit[]>();
+	const ordered = [...strokes].sort((a, b) => a.start - b.start);
+	const lastChord = ordered[ordered.length - 1].chord;
+	ordered.forEach((s, si) => {
+		const notes = s.midi?.length ? [...s.midi].sort((a, b) => a - b) : voiceChord(s.root, s.intervals ?? [], inst);
+		const groups = inst === 'dist' ? [notes] : notes.map((m) => [m]);
+		const up = s.stroke === 'up';
+		const mute = s.stroke === 'mute';
+		const ms = s.stroke === 'whole' ? (inst === 'dist' ? 0 : v.strumMs) : up ? STROKE_MS[inst].up : STROKE_MS[inst].down;
+		const from = up && groups.length > UP_STRINGS ? groups.length - UP_STRINGS : 0;
+		// The last chord of a sequence that doesn't loop rings out.
+		const end = s.chord === lastChord && !opts.totalSeconds ? total : Math.round(s.end * sr);
+		for (let g = from; g < groups.length; g++) {
+			const order = up ? groups.length - 1 - g : g;
+			const key = `${s.chord}:${g}`;
+			const list = strings.get(key) ?? [];
+			list.push({ at: Math.round((s.start + (order * ms) / 1000) * sr), end, buf: sound(groups[g], mute, si % 2), gain: STROKE_GAIN[s.stroke] });
+			strings.set(key, list);
+		}
+	});
+	for (const hits of strings.values())
+		hits.forEach((h, i) => {
+			const stop = Math.min(h.end, hits[i + 1]?.at ?? Infinity) - h.at;
+			const len = Math.min(h.buf.length, stop + damp, out.length - h.at);
+			for (let n = 0; n < len; n++) out[h.at + n] += h.buf[n] * h.gain * (n < stop ? 1 : 1 - (n - stop) / damp);
+		});
+	return finish(out, inst, sr);
+}
+
+/** 16-bit WAV of renderStrokes. */
+export function renderStrokesWav(strokes: SynthStroke[], opts: RenderOptions): Uint8Array {
+	return encodeWav16(renderStrokes(strokes, opts), resolveOptions(opts).sr);
+}
+
 /** Renders a progression to mono float samples in [-1, 1], peak normalized to −1 dBFS. */
 export function renderProgression(chords: SynthChord[], opts: RenderOptions): Float32Array {
 	const { inst, sr, spc } = resolveOptions(opts);
@@ -337,7 +432,11 @@ export function renderProgression(chords: SynthChord[], opts: RenderOptions): Fl
 			else pluckInto(out, s0, len, chokeAt, noteLen, midiToFreq(m), sr, inst === 'acoustic' ? 0.4985 : 0.4994, v.gain, seed + ni * 7919);
 		});
 	});
+	return finish(out, inst, sr);
+}
 
+/** Tone filter, a short fade at the very end and peak normalization, in place. */
+function finish(out: Float32Array, inst: Instrument, sr: number): Float32Array {
 	if (inst === 'electric') onePoleLowPass(out, 2600, sr);
 	else if (inst === 'dist') onePoleLowPass(out, 3200, sr);
 	else if (inst === 'synth') biquadLowPass(out, 1700, 2.5, sr);

@@ -8,7 +8,8 @@
  * needle is with playbackPosition().
  */
 import { chordPcs, parseChord } from "@/music/chords";
-import { type Instrument, renderProgressionWav, type SynthChord } from "@/music/synth";
+import { strokesOf } from "@/music/strum";
+import { type Instrument, renderProgressionWav, renderStrokesWav, type SynthChord, type SynthStroke } from "@/music/synth";
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
@@ -21,6 +22,10 @@ export interface PlayStep {
   /** Exact notes (MIDI), e.g. from the song's chord shape or a tab column; else voiced from `chord`. */
   midi?: number[];
   beats: number;
+  /** Strumming pattern (music/strum.ts); none = the chord is strummed once. */
+  strum?: string | null;
+  /** Eighths into the pattern where this step starts. */
+  phase?: number;
   /** Where the step lives on screen; opaque to this module (e.g. a word ref or a column index). */
   ref?: unknown;
 }
@@ -111,6 +116,20 @@ function toSynth(step: PlayStep, start: number): SynthChord | null {
   return { root: parsed.root, intervals: pcs.map((p) => (p - parsed.root + 12) % 12).sort((a, b) => a - b), start };
 }
 
+const STROKES = { D: "down", A: "accent", U: "up", X: "mute" } as const;
+
+/** Every stroke of a sequence that has strumming patterns. */
+function toStrokes(steps: (PlayStep & { start: number; dur: number })[]): SynthStroke[] {
+  return steps.flatMap((s, chord): SynthStroke[] => {
+    const c = toSynth(s, s.start);
+    if (!c) return [];
+    const end = s.start + s.dur;
+    if (!s.strum) return [{ ...c, start: s.start, end, stroke: "whole", chord }];
+    const beat = s.dur / s.beats;
+    return strokesOf(s.strum, s.phase ?? 0, s.beats).map((x) => ({ ...c, start: s.start + x.at * beat, end, stroke: STROKES[x.stroke], chord }));
+  });
+}
+
 /**
  * Starts playing `steps` at `bpm` (the session override wins). `ring` lets
  * notes sustain (tabs). Replaces whatever was playing.
@@ -134,15 +153,19 @@ export async function playSequence(opts: { id: string; label: string; steps: Pla
 
   // Long sequences render at a lower rate to keep the wait short.
   const sampleRate = t > 90 ? 16000 : 22050;
-  const chords = steps.map((s) => toSynth(s, s.start)).filter((c): c is SynthChord => c !== null);
-  if (!chords.length) return stopPlayback();
-  const bytes = renderProgressionWav(chords, {
-    instrument: (opts.instrument as Instrument) || "acoustic",
-    sampleRate,
-    ring: opts.ring,
-    // A loop must be exactly the sequence long so it comes round on the beat.
-    totalSeconds: loop ? t : undefined,
-  });
+  const instrument = (opts.instrument as Instrument) || "acoustic";
+  // A loop must be exactly the sequence long so it comes round on the beat.
+  const totalSeconds = loop ? t : undefined;
+  let bytes: Uint8Array;
+  if (steps.some((s) => s.strum)) {
+    const strokes = toStrokes(steps);
+    if (!strokes.length) return stopPlayback();
+    bytes = renderStrokesWav(strokes, { instrument, sampleRate, totalSeconds });
+  } else {
+    const chords = steps.map((s) => toSynth(s, s.start)).filter((c): c is SynthChord => c !== null);
+    if (!chords.length) return stopPlayback();
+    bytes = renderProgressionWav(chords, { instrument, sampleRate, ring: opts.ring, totalSeconds });
+  }
   if (state.playing !== playing) return; // stopped or replaced while rendering
 
   const f = new File(Paths.cache, `play-${Date.now()}-${counter++}.wav`);
@@ -183,4 +206,13 @@ export function playbackPosition(p: Playing | null = state.playing): { index: nu
 /** The current playback and settings; re-renders when they change (not on every needle tick). */
 export function usePlayback(): State {
   return useSyncExternalStore(subscribe, () => state);
+}
+
+/** The strumming pattern sounding now and which of its eighths; null when there is none. */
+export function strumPosition(p: Playing | null = state.playing): { pattern: string; slot: number } | null {
+  const pos = playbackPosition(p);
+  const step = p && pos ? p.steps[pos.index] : null;
+  if (!pos || !step?.strum) return null;
+  const eighths = Math.min(step.beats * 2 - 1, Math.floor(pos.progress * step.beats * 2 + 1e-6));
+  return { pattern: step.strum, slot: ((step.phase ?? 0) + eighths) % step.strum.length };
 }

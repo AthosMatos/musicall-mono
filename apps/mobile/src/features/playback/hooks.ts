@@ -1,4 +1,4 @@
-import { type Playing, playbackPosition, usePlayback } from "@/media/playback";
+import { type Playing, playbackPosition, strumPosition, usePlayback } from "@/media/playback";
 import { useEffect, useState } from "react";
 
 /**
@@ -29,4 +29,23 @@ export function remainingInStep(playing: Playing, index: number): number {
   const step = playing.steps[index];
   if (!pos || !step) return 0;
   return Math.max(0, step.dur * (1 - (pos.index === index ? pos.progress : 0)));
+}
+
+/** The strumming pattern sounding in playback with this id prefix, and the current stroke. Re-renders on each eighth. */
+export function useStrumPosition(prefix: string): { pattern: string; slot: number } | null {
+  const { playing } = usePlayback();
+  const mine = playing?.startedAt && playing.id.startsWith(prefix) ? playing : null;
+  const [at, setAt] = useState<{ pattern: string; slot: number } | null>(null);
+  useEffect(() => {
+    if (!mine) return;
+    const tick = () =>
+      setAt((prev) => {
+        const next = strumPosition(mine);
+        return prev && next && prev.slot === next.slot && prev.pattern === next.pattern ? prev : next;
+      });
+    tick();
+    const id = setInterval(tick, 30);
+    return () => clearInterval(id);
+  }, [mine]);
+  return mine ? at : null;
 }
