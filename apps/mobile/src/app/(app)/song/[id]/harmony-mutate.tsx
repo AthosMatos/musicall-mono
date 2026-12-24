@@ -2,6 +2,7 @@
  * Mudar sentimento: pick a chord of the section's progression and a feeling, hear up to three
  * substitutions in context and apply one to the section (with Undo).
  */
+import { BackButton } from "@/components/ui/back-button";
 import { useRealm } from "@/db";
 import { commitSheet, undoSheet } from "@/features/harmony/sheet-edits";
 import { feelingLabel, functionLabel, keyLabel, substitutionTitle, substitutionWhy } from "@/features/harmony/text";
@@ -50,6 +51,7 @@ export default function HarmonyMutateScreen() {
   if (!h.song || h.song.deletedAt != null) {
     return (
       <SafeAreaView style={styles.screen} edges={["bottom"]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.notFound}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );

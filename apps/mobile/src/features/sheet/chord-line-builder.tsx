@@ -1,24 +1,25 @@
 /**
- * Builds a line of chords only (e.g. an intro): tap chords in the order they
- * are played, or type them ("Am F C G"); hold one to hear it.
+ * Builds a line of chords only (e.g. an intro) with the same picker as a chord
+ * over a word: the song's chords first, "all chords" for the rest. Tap chords
+ * in the order they are played, or type them ("Am F C G"); hold one to see it.
  */
-import AppModal from "@/components/ui/modal";
+import { ChordPicker } from "@/components/music/chord-picker";
 import { Press } from "@/components/ui/press";
-import { useChordLibrary } from "@/hooks/useChordLibrary";
-import { playChords } from "@/media/preview-sound";
+import type { LibraryChord } from "@/hooks/useChordLibrary";
 import { parseChord } from "@/music/chords";
 import { colors, fonts } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import { CHORD_COLOR } from "./sheet-theme";
 
 export function ChordLineBuilder({
   visible,
   title,
   songChords,
-  instrument,
+  capo,
+  shapeFor,
   onAdd,
   onClose,
 }: {
@@ -26,63 +27,38 @@ export function ChordLineBuilder({
   title: string;
   /** Chords already in the song, offered first. */
   songChords: string[];
-  instrument: string;
+  capo?: number;
+  shapeFor?: (name: string) => LibraryChord | null;
   onAdd: (chords: string[]) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const lib = useChordLibrary();
   const [chosen, setChosen] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (visible) {
-      setChosen([]);
-      setQuery("");
-    }
+    if (visible) setChosen([]);
   }, [visible]);
 
-  const options = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const name of [...songChords, ...lib.all.map((c) => c.name)]) {
-      if (seen.has(name) || (q && !name.toLowerCase().startsWith(q))) continue;
-      seen.add(name);
-      out.push(name);
-      if (out.length >= 24) break;
-    }
-    return out;
-  }, [query, songChords, lib.all]);
-
   /** "Am F C G" (spaces, commas, bars or dashes) → the chord names that parse. */
-  function addTyped() {
+  function addTyped(query: string) {
     const names = query.split(/[\s,|;-]+/).filter((tok) => tok && parseChord(tok));
     if (names.length) setChosen((c) => [...c, ...names]);
-    setQuery("");
+    return names.length > 0;
   }
 
   return (
-    <AppModal
+    <ChordPicker
       visible={visible}
-      onClose={onClose}
       title={title}
-      footer={
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <Press onPress={onClose} style={{ flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>{t("common.cancel")}</Text>
-          </Press>
-          <Press
-            onPress={() => onAdd(chosen)}
-            disabled={!chosen.length}
-            style={{ flex: 1.4, height: 48, borderRadius: 12, backgroundColor: colors.accent, opacity: chosen.length ? 1 : 0.4, alignItems: "center", justifyContent: "center" }}
-          >
-            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>{t("sheet.chordLine.add")}</Text>
-          </Press>
-        </View>
-      }
-    >
-      <View style={{ gap: 12 }}>
+      songChords={songChords}
+      capo={capo}
+      shapeFor={shapeFor}
+      hint={t("sheet.chordLine.hint")}
+      filterPlaceholder={t("sheet.chordLine.placeholder")}
+      onSubmitQuery={addTyped}
+      onPick={(name) => setChosen((c) => [...c, name])}
+      onClose={onClose}
+      top={
         <View style={{ minHeight: 52, padding: 8, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: colors.borderDrag, flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           {chosen.length === 0 && <Text style={{ fontFamily: fonts.ui, fontSize: 13, color: colors.faint, paddingHorizontal: 4 }}>{t("sheet.chordLine.empty")}</Text>}
           {chosen.map((c, i) => (
@@ -97,41 +73,23 @@ export function ChordLineBuilder({
             </Press>
           ))}
         </View>
-        <Text style={{ fontFamily: fonts.ui, fontSize: 12, lineHeight: 17, color: colors.meta }}>{t("sheet.chordLine.hint")}</Text>
-        <View style={{ height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 8 }}>
-          <Text style={{ fontFamily: fonts.mono, color: colors.meta }}>♪</Text>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={addTyped}
-            submitBehavior="submit"
-            returnKeyType="done"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder={t("sheet.chordLine.placeholder")}
-            placeholderTextColor={colors.faint}
-            selectionColor={colors.accent}
-            style={{ flex: 1, color: colors.ink, fontFamily: fonts.mono, fontSize: 15 }}
-          />
-          {query.trim().includes(" ") && (
-            <Press onPress={addTyped} hitSlop={8} accessibilityLabel={t("sheet.chordLine.addTyped")}>
-              <Ionicons name="add-circle" size={22} color={colors.accentSoft} />
-            </Press>
-          )}
+      }
+      footer={
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Press onPress={onClose} style={{ flex: 1, height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: fonts.ui, fontSize: 15, color: colors.ink3 }}>{t("common.cancel")}</Text>
+          </Press>
+          <Press
+            onPress={() => onAdd(chosen)}
+            disabled={!chosen.length}
+            style={{ flex: 1.4, height: 48, borderRadius: 12, backgroundColor: colors.accent, opacity: chosen.length ? 1 : 0.4, alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ fontFamily: fonts.uiSemiBold, fontSize: 15, color: colors.onAccent }}>
+              {t("sheet.chordLine.add")}{chosen.length ? ` (${chosen.length})` : ""}
+            </Text>
+          </Press>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {options.map((name) => (
-            <Press
-              key={name}
-              onPress={() => setChosen((c) => [...c, name])}
-              onLongPress={() => void playChords([name], instrument)}
-              style={{ width: "23%", height: 46, borderRadius: 10, borderWidth: 1, borderColor: colors.borderDrag, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}
-            >
-              <Text style={{ fontFamily: fonts.mono, fontSize: 14, color: CHORD_COLOR }}>{name}</Text>
-            </Press>
-          ))}
-        </View>
-      </View>
-    </AppModal>
+      }
+    />
   );
 }

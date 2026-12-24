@@ -1,4 +1,5 @@
 /** Building blocks shared by the Harmonia screens. */
+import { BackButton } from "@/components/ui/back-button";
 import { setPreviewSound, useProfile, useRealm } from "@/db";
 import { CHORD_COLOR } from "@/features/sheet/sheet-theme";
 import { INSTRUMENTS, playChords } from "@/media/preview-sound";
@@ -46,7 +47,8 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 
 export function ScreenTitle({ title, right }: { title: string; right?: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <BackButton style={{ marginRight: -4 }} />
       <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>
         {title}
       </Text>

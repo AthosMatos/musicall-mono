@@ -83,7 +83,10 @@
     "importAudio": "importar do dispositivo",
     "importing": "importando…",
     "playbackError": "erro",
-    "titlePlaceholder": "Título da música"
+    "titlePlaceholder": "Título da música",
+    "addToAlbum": "Adicionar a um álbum",
+    "noAlbums": "Você ainda não tem álbuns.",
+    "createAlbum": "Criar"
   },
   "lyrics": {
     "editing": "editando",
@@ -246,7 +249,8 @@
       "noteAdded": "Nota adicionada",
       "newSection": "Nova seção: {{type}}",
       "chordAtLineEnd": "{{chord}} agora fica no fim da linha",
-      "sectionAdded": "Nova seção: {{type}}"
+      "sectionAdded": "Nova seção: {{type}}",
+      "sectionDeleted": "{{name}}: seção apagada"
     },
     "menu": {
       "chord": "Acorde",
@@ -264,7 +268,8 @@
       "remove": "Remover",
       "sectionType": "Tipo da seção",
       "chordAtEnd": "Acorde no fim",
-      "whatSection": "Que seção é esta?"
+      "whatSection": "Que seção é esta?",
+      "deleteSection": "Apagar seção"
     },
     "picker": {
       "title": "Acorde sobre “{{word}}”",
@@ -374,8 +379,8 @@
       "title": "Linha de acordes · {{name}}",
       "add": "Adicionar linha",
       "empty": "Os acordes que você tocar aparecem aqui",
-      "hint": "Toque nos acordes na ordem em que tocam. Segure um para ouvir. Ou digite: Am F C G",
-      "placeholder": "Filtrar ou digitar…",
+      "hint": "toque na ordem em que tocam · segure mostra",
+      "placeholder": "Filtrar ou digitar: Am F C G",
       "addTyped": "Adicionar os acordes digitados",
       "removeA11y": "Tirar {{chord}}",
       "added": "Linha de acordes: {{chords}}",
@@ -1349,6 +1354,9 @@
     },
     "header": {
       "back": "Voltar"
+    },
+    "nav": {
+      "home": "Início"
     }
   },
   "playback": {

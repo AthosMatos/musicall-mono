@@ -1,5 +1,5 @@
 import { parseSheet, serializeSheet } from "../markup";
-import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, setLineEndChord } from "../sheet-edits";
+import { appendChordLine, appendLyricLines, canMoveChordRight, insertSection, moveChordToLineEnd, removeLine, removeSection, setLineEndChord } from "../sheet-edits";
 import { done, eq, ok, test } from "./harness";
 
 const SONG = "[Verso]\n[[Am]]A cidade apaga [[C]]devagar\ne eu fico\n\n[Refrão]\n[[F]]Céu de agosto";
@@ -71,6 +71,36 @@ test("mix: chords line then lyrics in the same section", () => {
 test("remove a line", () => {
   const text = serializeSheet(removeLine(parseSheet(SONG), { section: 0, line: 1 }));
   ok(!text.includes("e eu fico") && text.includes("devagar"), text);
+});
+
+test("remove a section: the others keep their text", () => {
+  eq(serializeSheet(removeSection(parseSheet(SONG), 0)).trim(), "[Refrão]\n[[F]]Céu de agosto");
+  eq(serializeSheet(removeSection(parseSheet(SONG), 1)).trim(), "[Verso]\n[[Am]]A cidade apaga [[C]]devagar\ne eu fico");
+  eq(removeSection(parseSheet(SONG), 9).sections.length, 2, "out of range changes nothing");
+});
+
+const GROUPED = "[Verso]\num\n\n[Refrão][[F-C]]((x2))\nprimeira\n\nsegunda\n\nterceira\n\n[Final]\nfim";
+
+test("remove the first of grouped stanzas: the next one takes the tag", () => {
+  const again = parseSheet(serializeSheet(removeSection(parseSheet(GROUPED), 1)));
+  eq(again.sections.length, 4);
+  eq(again.sections[1].label, "Refrão");
+  eq(again.sections[1].type, "chorus");
+  eq(again.sections[1].repeat, 2);
+  eq(again.sections[1].prog.flat().join(" "), "F C");
+  ok(again.sections[2].headerless && again.sections[2].type === "chorus", "third stanza still in the chorus");
+  ok(!serializeSheet(again).includes("primeira"), "stanza removed");
+});
+
+test("remove a later grouped stanza: only that one goes", () => {
+  eq(serializeSheet(removeSection(parseSheet(GROUPED), 2)), GROUPED.replace("segunda\n\n", ""));
+});
+
+test("remove pasted text with no tag, and the only section", () => {
+  const again = parseSheet(serializeSheet(removeSection(parseSheet("uma\n\ndois"), 0)));
+  eq(again.sections.length, 1);
+  ok(again.sections[0].headerless, "still untagged");
+  eq(serializeSheet(removeSection(parseSheet("[Verso]\noi"), 0)), "");
 });
 
 done("sheet-edits");

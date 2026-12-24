@@ -3,6 +3,7 @@
  * barre chords in every key) and the user's own. Browse by root note or
  * search; hold a chord to hide a built-in one or delete one of yours.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { ChordMini } from "@/components/music/chord-mini";
 import { deleteCustomChord, toggleHiddenChord, useRealm } from "@/db";
 import { type LibraryChord, useChordLibrary } from "@/hooks/useChordLibrary";
@@ -49,7 +50,8 @@ export default function ChordLibraryScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <BackButton />
           <Text style={{ flex: 1, fontFamily: fonts.uiSemiBold, fontSize: 20, color: colors.ink }}>{t("chordTools.library.title")}</Text>
           <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.meta }}>
             {t("chordTools.library.counts", { builtIn: lib.builtIn.length, mine: lib.mine.length })}

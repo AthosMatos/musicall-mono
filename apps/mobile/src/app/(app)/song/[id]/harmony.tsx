@@ -2,6 +2,7 @@
  * Raio-X: one section's progression read in its key — roman numerals and functions, the likely key,
  * how it tends to sound, tension per chord, the circle of fifths and scales for a solo.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { CircleOfFifths, ConfidenceRing } from "@/features/harmony/circle-of-fifths";
 import {
   functionCaption,
@@ -45,6 +46,7 @@ export default function HarmonyLensScreen() {
   if (!h.song || h.song.deletedAt != null) {
     return (
       <SafeAreaView style={styles.screen} edges={["bottom"]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.notFound}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );

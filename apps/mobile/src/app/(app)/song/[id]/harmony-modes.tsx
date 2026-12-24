@@ -2,6 +2,7 @@
  * Brilho / modo: the same scale degrees in another mode of the same tonic, from the brightest
  * (Lídio) to the darkest (Lócrio). Listen, save as a variation section, or use it in the section.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { useRealm } from "@/db";
 import { appendVariation, commitSheet, replaceChords, undoSheet } from "@/features/harmony/sheet-edits";
 import { modeText, modeTip } from "@/features/harmony/text";
@@ -145,6 +146,7 @@ export default function HarmonyModesScreen() {
   if (!h.song || h.song.deletedAt != null) {
     return (
       <SafeAreaView style={styles.screen} edges={["bottom"]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.notFound}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );

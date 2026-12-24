@@ -1,3 +1,4 @@
+import { BAR_BOTTOM, BAR_HEIGHT } from "@/components/layout/bottom-tabs";
 import { CoverArt, MonoLabel, StatusDot } from "@/components/ui/ui";
 import { NOT_TRASHED, Song, useQuery } from "@/db";
 import { currentLocaleTag } from "@/i18n";
@@ -8,7 +9,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 function groupByLetter(list: Iterable<Song>, locale: string): [string, Song[]][] {
   const groups = new Map<string, Song[]>();
@@ -37,6 +38,8 @@ export default function SongsScreen() {
     [q]
   );
 
+  // Top of the floating bottom bar; the + button sits above it.
+  const barTop = useSafeAreaInsets().bottom + BAR_BOTTOM + BAR_HEIGHT;
   const locale = currentLocaleTag();
   const grouped = useMemo(() => groupByLetter(songs, locale), [songs, locale]);
 
@@ -59,7 +62,7 @@ export default function SongsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: barTop + 80 }}
         keyboardShouldPersistTaps="handled"
       >
         {songs.length === 0 && (
@@ -106,7 +109,7 @@ export default function SongsScreen() {
       </ScrollView>
 
       {/* FAB */}
-      <Pressable style={styles.fab} onPress={() => router.push("/capture")}>
+      <Pressable style={[styles.fab, { bottom: barTop + 14 }]} onPress={() => router.push("/capture")}>
         <Ionicons name="add" size={30} color={colors.onAccent} />
       </Pressable>
     </SafeAreaView>

@@ -83,7 +83,10 @@
     "importAudio": "import from device",
     "importing": "importing…",
     "playbackError": "error",
-    "titlePlaceholder": "Song title"
+    "titlePlaceholder": "Song title",
+    "addToAlbum": "Add to album",
+    "noAlbums": "You have no albums yet.",
+    "createAlbum": "Create"
   },
   "lyrics": {
     "editing": "editing",
@@ -246,7 +249,8 @@
       "noteAdded": "Note added",
       "newSection": "New section: {{type}}",
       "chordAtLineEnd": "{{chord}} now sits at the end of the line",
-      "sectionAdded": "New section: {{type}}"
+      "sectionAdded": "New section: {{type}}",
+      "sectionDeleted": "{{name}} deleted"
     },
     "menu": {
       "chord": "Chord",
@@ -264,7 +268,8 @@
       "remove": "Remove",
       "sectionType": "Section type",
       "chordAtEnd": "Chord at end",
-      "whatSection": "Which section is this?"
+      "whatSection": "Which section is this?",
+      "deleteSection": "Delete section"
     },
     "picker": {
       "title": "Chord over “{{word}}”",
@@ -374,8 +379,8 @@
       "title": "Chord line · {{name}}",
       "add": "Add line",
       "empty": "The chords you tap show up here",
-      "hint": "Tap the chords in the order they're played. Hold one to hear it. Or type: Am F C G",
-      "placeholder": "Filter or type…",
+      "hint": "tap in the order they're played · hold to preview",
+      "placeholder": "Filter or type: Am F C G",
       "addTyped": "Add the typed chords",
       "removeA11y": "Remove {{chord}}",
       "added": "Chord line: {{chords}}",
@@ -1349,6 +1354,9 @@
     },
     "header": {
       "back": "Back"
+    },
+    "nav": {
+      "home": "Home"
     }
   },
   "playback": {

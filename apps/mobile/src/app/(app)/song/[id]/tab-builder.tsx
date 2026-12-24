@@ -3,6 +3,7 @@
  * Build a new tab (no `tab`) or edit one on the neck. Resolves the song, part
  * and tab, then mounts the builder once with its starting state.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { Song, Tablature, useObject, useQuery } from "@/db";
 import { TabBuilder } from "@/features/tabs/tab-builder";
 import { belongsToPart, tabSource } from "@/features/tabs/tab-utils";
@@ -25,6 +26,7 @@ export default function TabBuilderScreen() {
   if (!song || song.deletedAt != null) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={{ fontFamily: fonts.mono, color: colors.meta, padding: 24 }}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );

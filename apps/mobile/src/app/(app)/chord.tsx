@@ -5,6 +5,7 @@
  * to another capo (same sound). Opened from a song, it also picks which
  * voicing the song uses for this chord (`Song.chordShapes`).
  */
+import { BackButton } from "@/components/ui/back-button";
 import { ChordMini } from "@/components/music/chord-mini";
 import { CapoPicker } from "@/components/music/part-bar";
 import { Fretboard } from "@/components/music/fretboard";
@@ -86,6 +87,7 @@ export default function ChordDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["bottom"]}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 18 }}>
+          <BackButton style={{ marginRight: -12, marginBottom: 3 }} />
           <View>
             <Text style={label}>{t("chordTools.detail.shape")}</Text>
             <Text style={{ fontFamily: fonts.uiBold, fontSize: 38, color: colors.ink, lineHeight: 42 }}>{shapeName}</Text>

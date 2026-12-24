@@ -5,6 +5,7 @@
  * saved (debounced) to the Tablature; a new tab is created on its first note.
  * Portrait shows frets 0–6, landscape 0–12.
  */
+import { BackButton } from "@/components/ui/back-button";
 import { tuningName } from "@/i18n/labels";
 import { Fretboard } from "@/components/music/fretboard";
 import { CapoPicker } from "@/components/music/part-bar";
@@ -30,8 +31,6 @@ const NO_NOTE = -2;
 const PREVIEW_TAIL = 30;
 const SAVE_DELAY = 300;
 const MAX_GAP = 8;
-/** Height of the app-wide header bar (src/components/layout/header). */
-const APP_HEADER = 52;
 
 export interface TabBuilderProps {
   songId: string;
@@ -144,7 +143,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
     });
 
   const rowHeight = landscape
-    ? Math.max(28, Math.min(42, Math.floor((height - insets.top - insets.bottom - APP_HEADER - 48 - 30) / 6)))
+    ? Math.max(28, Math.min(42, Math.floor((height - insets.top - insets.bottom - 48 - 30) / 6)))
     : 44;
 
   const neck = (
@@ -247,6 +246,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["left", "right", "bottom"]}>
         <View style={{ flex: 1, paddingHorizontal: 8 }}>
           <View style={{ height: 48, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <BackButton style={{ marginLeft: 0 }} />
             {nameInput}
             {fretWindow}
             {capoChip}
@@ -290,6 +290,7 @@ export function TabBuilder({ songId, partId, partName, partColor, tabId, legacy,
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 240 }} keyboardShouldPersistTaps="handled">
         <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <BackButton style={{ marginRight: -2 }} />
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: partColor }} />
             <Text numberOfLines={1} style={{ fontFamily: fonts.mono, fontSize: 10, color: colors.meta, letterSpacing: 1, textTransform: "uppercase" }}>
               {t("tabTools.builder.header", { part: partName })}

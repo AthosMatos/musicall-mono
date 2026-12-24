@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import {
   createLyricVersion,
   LyricVersion,
@@ -32,7 +33,8 @@ export default function EditLyricsScreen() {
 
   if (!song || song.deletedAt != null) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView style={styles.screen} edges={[]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.loadingText}>{t("song.notFound")}</Text>
       </SafeAreaView>
     );

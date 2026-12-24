@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import AppDropDown from "@/components/ui/dropDown";
 import AppModal from "@/components/ui/modal";
 import { AppText } from "@/components/ui/text";
@@ -102,7 +103,8 @@ export default function AlbumDetailScreen() {
 
   if (!album || album.deletedAt != null) {
     return (
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView style={styles.screen} edges={[]}>
+        <BackButton style={{ marginLeft: 12, marginTop: 8 }} />
         <Text style={styles.loadingText}>{t("album.notFound")}</Text>
       </SafeAreaView>
     );
@@ -156,7 +158,8 @@ export default function AlbumDetailScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* nav */}
-      <View style={[styles.navRow, { justifyContent: "flex-end", paddingTop: 6, paddingBottom: 0 }]}>
+      <View style={[styles.navRow, { paddingTop: 6, paddingBottom: 0 }]}>
+        <BackButton />
         <AppDropDown
           anchorSide="right"
           data={[
