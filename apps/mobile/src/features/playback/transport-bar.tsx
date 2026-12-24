@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { usePlayingStep } from "./hooks";
+import { StrumLane, StrumMark } from "./strum-marks";
 
 const NEEDLE = "#ee5b36";
 
@@ -22,6 +23,8 @@ export function TransportBar({
   onPlay,
   bottom,
   labelOf,
+  strumOn,
+  onStrum,
 }: {
   /** Only playback whose id starts with this shows here (e.g. "sheet:"). */
   idPrefix: string;
@@ -32,6 +35,10 @@ export function TransportBar({
   bottom: number;
   /** A label from the playing step's ref (e.g. the section it is in), over the playback's own label. */
   labelOf?: (ref: unknown) => string | null;
+  /** The song has a strumming pattern. */
+  strumOn?: boolean;
+  /** Opens the strumming patterns; without it there is no strum button. */
+  onStrum?: () => void;
 }) {
   const { t } = useTranslation();
   const { playing, settings } = usePlayback();
@@ -68,6 +75,7 @@ export function TransportBar({
 
   return (
     <>
+      {onStrum && <StrumLane idPrefix={idPrefix} bottom={bottom + 68} />}
       <View style={{ position: "absolute", left: 12, right: 12, bottom, height: 60, borderRadius: 30, backgroundColor: "#241e16", borderWidth: 1, borderColor: colors.borderDrag, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: 10 }}>
         <Pressable
           onPress={() => (mine ? stopPlayback() : onPlay())}
@@ -99,6 +107,18 @@ export function TransportBar({
             )}
           </View>
         </View>
+        {onStrum && (
+          <Pressable
+            onPress={onStrum}
+            accessibilityRole="button"
+            accessibilityLabel={t("strum.title")}
+            accessibilityState={{ selected: strumOn }}
+            style={{ height: 32, paddingHorizontal: 6, borderRadius: 10, borderWidth: 1, borderColor: strumOn ? colors.accent : colors.borderDrag, backgroundColor: strumOn ? "rgba(194,94,68,0.15)" : "transparent", flexDirection: "row", alignItems: "center" }}
+          >
+            <StrumMark stroke="D" size={14} color={strumOn ? colors.accentSoft : colors.meta} />
+            <StrumMark stroke="U" size={14} color={strumOn ? colors.accentSoft : colors.meta} />
+          </Pressable>
+        )}
         <Pressable
           onPress={() => setTempoOpen(true)}
           accessibilityRole="button"

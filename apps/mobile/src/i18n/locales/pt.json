@@ -298,20 +298,12 @@
     },
     "paper": {
       "empty": "Escreva a letra para ver a folha.",
-      "calculating": "calculando…",
-      "settings": "Ajustes",
-      "generating": "Gerando…",
       "pdfError": "Não foi possível gerar o PDF.",
       "fileFallback": "musica",
       "a4": "A4",
       "letter": "Carta",
       "portrait": "Retrato",
       "landscape": "Paisagem",
-      "portraitInfo": "retrato",
-      "landscapeInfo": "paisagem",
-      "cols": "{{n}} col",
-      "sheets_one": "{{count}} folha",
-      "sheets_other": "{{count}} folhas",
       "settingsTitle": "Ajustes da folha",
       "paperLabel": "Papel",
       "orientation": "Orientação",
@@ -330,7 +322,14 @@
         "sheets_one": "precisou de {{count}} folha",
         "sheets_other": "precisou de {{count}} folhas",
         "smallFont": "fonte pequena para o palco"
-      }
+      },
+      "close": "Fechar folha de papel",
+      "fullscreen": "Tela cheia",
+      "exitFullscreen": "Sair da tela cheia",
+      "download": "Baixar PDF",
+      "share": "Compartilhar PDF",
+      "savedTo": "Salvo em {{folder}}",
+      "fileWithPart": "{{title}} ({{part}})"
     },
     "songEdit": {
       "heading": "Editar música",
@@ -351,11 +350,10 @@
       "menuEditSong": "Editar música",
       "menuEditAsText": "Editar letra como texto",
       "capo": "Capo {{n}}",
-      "screen": "Tela",
-      "paper": "Papel",
       "deleteAudio": "Excluir este áudio?",
       "image": "Imagem",
-      "useAsCover": "Usar como capa"
+      "useAsCover": "Usar como capa",
+      "menuPaper": "Folha de papel"
     },
     "editText": {
       "mode": "letra como texto"
@@ -390,6 +388,11 @@
     "unnamed": {
       "chip": "SEM NOME · DEFINIR",
       "a11y": "Definir que seção é esta"
+    },
+    "part": {
+      "emptyTitle": "{{name}} ainda não tem acordes na Folha.",
+      "copy": "Copiar acordes de {{name}}",
+      "empty": "Começar vazio"
     }
   },
   "chordTools": {
@@ -1412,5 +1415,29 @@
     "discardMessage": "As mudanças na letra não serão salvas.",
     "discard": "Descartar",
     "keepEditing": "Continuar editando"
+  },
+  "strum": {
+    "title": "Batida",
+    "listen": "Ouvir",
+    "backToOne": "Voltar a uma batida",
+    "sameAsSong": "Igual à música",
+    "hint": "Toque num tempo para mudar: ↓ para baixo, ↓ dourado mais forte, ↑ para cima, × abafado, · deixa soar. Para músicas em 4/4.",
+    "beatA11y": "Tempo {{beat}}: {{stroke}}",
+    "chipA11y": "Batida de {{name}}",
+    "preset": {
+      "one": "Uma batida",
+      "straight": "Reta",
+      "pop": "Pop",
+      "ballad": "Balada",
+      "rock": "Rock com abafado",
+      "offbeat": "Contratempo"
+    },
+    "stroke": {
+      "D": "para baixo",
+      "A": "para baixo forte",
+      "U": "para cima",
+      "X": "abafado",
+      "rest": "deixa soar"
+    }
   }
 }
